@@ -23,8 +23,8 @@ into a microsleep.
 HOW IT WORKS
 • Mount your phone, start monitoring, and keep your face in view.
 • DriveGuard analyses eye state in real time, entirely on your phone.
-• If your eyes stay closed for about three seconds, you get an escalating
-  alert: a bright warning, an alarm tone and vibration.
+• If your eyes stay closed for about two seconds (adjustable to 1.5–3 s), you
+  get an escalating alert: a bright warning, an alarm tone and vibration.
 • Alerts repeat only as needed — never spam — and escalate from "Stay Alert"
   to "Please stop and rest".
 
@@ -76,18 +76,30 @@ Initial release.
 • Sensitivity, alert and appearance settings
 ```
 
-## Screenshot plan (min 2, max 8; 1080×1920 or larger, 16:9/9:16)
+## Graphics (ready to upload)
 
-1. **Home dashboard** — brand, "Start driving", recent-session card (shows
-   polish; capture in light mode).
-2. **Pre-drive checklist** — safety framing (builds trust).
-3. **Driving, normal** — camera preview with "Monitoring" status band.
-4. **Driving, alert** — red "DROWSINESS DETECTED" band (the money shot; stage
-   with closed eyes or via the emulated scene).
-5. **Session summary** — duration/alerts/interruptions metrics.
-6. **History** — list of sessions with delete actions.
-7. **Settings** — sensitivity + alert toggles.
-8. **Privacy page** — reinforces the privacy story.
+| Asset | File | Spec |
+|---|---|---|
+| App icon | `graphics/icon-512.png` | 512×512 PNG |
+| Feature graphic | `graphics/feature-graphic-1024x500.png` | 1024×500 PNG |
+| Launcher preview | `graphics/adaptive-icon-preview.png` | 432×432 PNG |
+| Phone screenshots | `graphics/phoneScreenshots/01…08` | 1080×1920 (9:16) |
 
-Existing captures from the validation emulator are in `tools/0*.png` and can
-be re-shot at final quality on a real device.
+## Screenshot set (min 2, max 8; 1080×1920, 9:16)
+
+| # | File | Screen | Message |
+|---|---|---|---|
+| 1 | `01-home.png` | Home (light) | The product in one screen |
+| 2 | `02-home-dark.png` | Home (dark) | Consistent dark mode |
+| 3 | `03-onboarding.png` | Onboarding | Safety framing and privacy promise |
+| 4 | `04-precheck.png` | Pre-drive checklist | Preparation builds correct use |
+| 5 | `05-driving.png` | Driving overlay | Live monitoring state + timer |
+| 6 | `06-summary.png` | Session summary | Measured, on-device metrics |
+| 7 | `07-history.png` | History | Deletable local records |
+| 8 | `08-settings.png` | Settings | Sensitivity, alerts, appearance |
+
+Screens are rendered from the shipped Compose UI by
+`ScreenshotCaptureTest` (1080×1920, no emulator). The driving screen's camera
+area is a neutral gradient because the headless renderer has no camera; re-shoot
+on a device if you want a real camera frame in the store listing. The full
+capture set — including the alert state and dark settings — is in `tools/`.
