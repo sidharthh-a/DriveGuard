@@ -28,7 +28,12 @@ import com.driveguard.app.ui.components.EmptyState
 import com.driveguard.app.ui.components.MetricTile
 import com.driveguard.app.ui.components.PrimaryAction
 import com.driveguard.app.ui.components.SectionCard
+import com.driveguard.app.ui.theme.success
+import com.driveguard.app.ui.theme.successContainer
 import com.driveguard.app.util.TimeFormat
+import java.text.DateFormat
+import java.util.Date
+import kotlin.math.roundToInt
 
 /** Post-drive summary. Shows only metrics that were actually measured. */
 @Composable
@@ -40,23 +45,23 @@ fun SummaryScreen(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
         Spacer(Modifier.height(40.dp))
         Box(
             Modifier
-                .size(48.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                .size(44.dp)
+                .background(MaterialTheme.colorScheme.successContainer, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 Icons.Rounded.Check,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                tint = MaterialTheme.colorScheme.success,
                 modifier = Modifier.size(22.dp),
             )
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
         Text(
             "Session complete",
             style = MaterialTheme.typography.headlineMedium,
@@ -69,7 +74,7 @@ fun SummaryScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(28.dp))
         if (session == null) {
             EmptyState(
                 icon = Icons.Rounded.History,
@@ -78,6 +83,13 @@ fun SummaryScreen(
             )
         } else {
             SectionCard {
+                Text(
+                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                        .format(Date(session.startedAtMs)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth()) {
                     MetricTile(
                         "Duration",
@@ -86,23 +98,25 @@ fun SummaryScreen(
                     )
                     MetricTile("Alerts", session.alertCount.toString(), Modifier.weight(1f))
                 }
-                if (session.avgInferenceMs > 0f) {
-                    HorizontalDivider(
-                        Modifier.padding(vertical = 20.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant,
+                HorizontalDivider(
+                    Modifier.padding(vertical = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+                Row(Modifier.fillMaxWidth()) {
+                    MetricTile(
+                        "Interruptions",
+                        session.monitoringInterruptions.toString(),
+                        Modifier.weight(1f),
                     )
-                    Row(Modifier.fillMaxWidth()) {
-                        MetricTile(
-                            "Interruptions",
-                            session.monitoringInterruptions.toString(),
-                            Modifier.weight(1f),
-                        )
-                        MetricTile(
-                            "Avg. analysis",
-                            String.format("%.0f ms", session.avgInferenceMs),
-                            Modifier.weight(1f),
-                        )
-                    }
+                    MetricTile(
+                        "Avg. analysis",
+                        if (session.avgInferenceMs > 0f) {
+                            "${session.avgInferenceMs.roundToInt()} ms"
+                        } else {
+                            "—"
+                        },
+                        Modifier.weight(1f),
+                    )
                 }
             }
         }

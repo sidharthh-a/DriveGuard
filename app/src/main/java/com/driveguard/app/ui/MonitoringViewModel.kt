@@ -82,13 +82,18 @@ class MonitoringViewModel(app: Application) : AndroidViewModel(app) {
      * only the user's settings have to be read.
      */
     fun prepare(onModelReady: (Boolean) -> Unit) {
-        onModelReady(true)
+        // Read settings *before* reporting readiness. Calling back first let
+        // the session start with the default sensitivity whenever the
+        // DataStore read was slower than the first frame.
         viewModelScope.launch {
-            val s = com.driveguard.app.data.SettingsRepository(context).settings.first()
-            soundEnabled = s.soundEnabled
-            vibrationEnabled = s.vibrationEnabled
-            val sens = Sensitivity.fromName(s.sensitivityName)
-            detector.config = sens.toConfig(DrowsinessConfig())
+            runCatching {
+                val s = com.driveguard.app.data.SettingsRepository(context).settings.first()
+                soundEnabled = s.soundEnabled
+                vibrationEnabled = s.vibrationEnabled
+                val sens = Sensitivity.fromName(s.sensitivityName)
+                detector.config = sens.toConfig(DrowsinessConfig())
+            }.onFailure { Log.w(TAG, "settings unavailable; using defaults", it) }
+            onModelReady(true)
         }
     }
 
@@ -208,6 +213,9 @@ class MonitoringViewModel(app: Application) : AndroidViewModel(app) {
                     faceState = FaceState.FACE_OK,
                     eyeStateLabel = if (observation == Observation.EYES_CLOSED)
                         "Eyes closed" else "Eyes open",
+                    // Drives the small per-frame timing readout on the
+                    // driving screen; it was declared but never fed.
+                    lastAnalysisMs = analyzer?.lastAnalysisMs ?: lastInferenceMs.get(),
                 )
             }
 
@@ -281,7 +289,6 @@ class MonitoringViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
-        super.onCleared()
         // Session persistence (if any) already handled by stop(); just free
         // hardware resources.
         analysisExecutor.shutdown()

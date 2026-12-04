@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.driveguard.app.ui.components.PageHeader
 import com.driveguard.app.ui.components.SectionCard
 import com.driveguard.app.ui.components.SectionLabel
 
@@ -22,27 +23,24 @@ import com.driveguard.app.ui.components.SectionLabel
  * device even accidentally.
  */
 @Composable
-fun PrivacyScreen() {
+fun PrivacyScreen(onBack: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
             .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 20.dp),
     ) {
+        PageHeader(title = "Privacy", onBack = onBack)
+        Spacer(Modifier.height(8.dp))
         Text(
-            "Privacy",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(vertical = 16.dp),
-        )
-        Text(
-            "No account, no network permission, no analytics.",
+            "No account, no network permission, no analytics. Last updated " +
+                "3 December 2026.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(24.dp))
         SectionLabel("Camera")
         Spacer(Modifier.height(8.dp))
         SectionCard {
@@ -62,7 +60,9 @@ fun PrivacyScreen() {
             Text(
                 "Face detection and eye-state classification run entirely on " +
                     "your device. The app has no network permission — it cannot " +
-                    "send data anywhere even if it wanted to.",
+                    "send data anywhere even if it wanted to. The detection " +
+                    "models ship inside the app, so monitoring works in " +
+                    "airplane mode.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -74,9 +74,27 @@ fun PrivacyScreen() {
         SectionCard {
             Text(
                 "Only session records: start time, duration, number of alerts " +
-                    "and monitoring interruptions. No images, no video, no " +
-                    "location. You can delete any session or clear all history " +
-                    "at any time from Settings.",
+                    "and monitoring interruptions, plus average per-frame " +
+                    "analysis time. No images, no video, no location. You can " +
+                    "delete any session or clear all history at any time from " +
+                    "History or Settings.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        Spacer(Modifier.height(20.dp))
+        SectionLabel("Permissions")
+        Spacer(Modifier.height(8.dp))
+        SectionCard {
+            Text(
+                "Camera — live eye-state monitoring.\n" +
+                    "Vibrate — drowsiness alerts.\n" +
+                    "Notifications — the required “monitoring active” " +
+                    "foreground-service notice.\n" +
+                    "Wake lock — keeps a session consistent while driving.\n\n" +
+                    "No location, microphone, contacts or storage access is " +
+                    "ever requested.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -87,8 +105,9 @@ fun PrivacyScreen() {
         Spacer(Modifier.height(8.dp))
         SectionCard {
             Text(
-                "DriveGuard requires no login, contains no ads and no analytics. " +
-                    "It works fully offline.",
+                "DriveGuard requires no login, contains no ads and no " +
+                    "analytics, and does not sell or share data. It works " +
+                    "fully offline and is not directed at children.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

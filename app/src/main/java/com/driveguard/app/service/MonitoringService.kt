@@ -47,7 +47,7 @@ class MonitoringService : Service() {
 
     private fun startAsForeground() {
         val notification = buildNotification()
-        if (Build.VERSION.SDK_INT >= 29) {
+        if (Build.VERSION.SDK_INT >= 30) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
         } else {
             startForeground(NOTIFICATION_ID, notification)
@@ -102,10 +102,11 @@ class MonitoringService : Service() {
         }
 
         fun stop(context: Context) {
-            val intent = Intent(context, MonitoringService::class.java).apply {
-                action = ACTION_STOP
-            }
-            ContextCompat.startForegroundService(context, intent)
+            // stopService, not a second startForegroundService: starting a
+            // foreground service from the background throws on Android 12+
+            // (which could happen when the PiP window is dismissed).
+            // stopService removes the notification as well.
+            context.stopService(Intent(context, MonitoringService::class.java))
         }
     }
 }

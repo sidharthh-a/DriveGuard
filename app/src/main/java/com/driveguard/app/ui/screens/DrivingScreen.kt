@@ -14,10 +14,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,20 +33,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.driveguard.app.detection.DrowsinessDetector
 import com.driveguard.app.util.TimeFormat
 
-// Overlay palette: everything sits on top of the live camera, so it is
-// deliberately monochrome with one accent that carries the state.
-private val Glass = Color(0x8C0B0F0E)
-private val GlassStrong = Color(0xCC0B0F0E)
-private val OnGlass = Color(0xFFF4F6F5)
-private val OnGlassSoft = Color(0xB3F4F6F5)
+// Overlay palette: everything sits on top of the live camera, so it is the
+// dark canvas with one state accent. Mirrors the app's GitHub-dark tokens.
+private val Glass = Color(0xD90D1117)
+private val GlassSoft = Color(0x990D1117)
+private val OnGlass = Color(0xFFF0F6FC)
+private val OnGlassSoft = Color(0xFFB1BAC4)
 
-private val Calm = Color(0xFF7FD8C4)
-private val Caution = Color(0xFFF0B357)
-private val Alarm = Color(0xFFFF8A7A)
+private val Calm = Color(0xFF3FB950)
+private val Caution = Color(0xFFD29922)
+private val Alarm = Color(0xFFF85149)
 
 /**
  * The active-monitoring overlay: current state, the eye reading, the timer and
@@ -89,13 +95,11 @@ fun DrivingScreen(
                 .safeDrawingPadding()
                 .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            // Stacked, not side by side: both labels can be long in a narrow
+            // window, and a row clipped "Face temporarily lost" mid-word.
+            Column {
                 Surface(
-                    shape = RoundedCornerShape(100.dp),
+                    shape = CircleShape,
                     color = Glass,
                     modifier = Modifier.semantics {
                         contentDescription = "Monitoring status: $statusText"
@@ -105,11 +109,7 @@ fun DrivingScreen(
                         Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(
-                            Modifier
-                                .size(7.dp)
-                                .background(accent, CircleShape),
-                        )
+                        Box(Modifier.size(7.dp).background(accent, CircleShape))
                         Spacer(Modifier.size(9.dp))
                         Text(
                             statusText,
@@ -118,19 +118,37 @@ fun DrivingScreen(
                         )
                     }
                 }
+                Spacer(Modifier.height(8.dp))
                 Surface(
-                    shape = RoundedCornerShape(100.dp),
-                    color = Glass,
+                    shape = CircleShape,
+                    color = GlassSoft,
                     modifier = Modifier.semantics {
                         contentDescription = "Face status: $attentionText"
                     },
                 ) {
-                    Text(
-                        attentionText,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = OnGlassSoft,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                    )
+                    Row(
+                        Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            if (monitoringState.faceState == FaceState.FACE_OK) {
+                                Icons.Rounded.Visibility
+                            } else {
+                                Icons.Rounded.WarningAmber
+                            },
+                            contentDescription = null,
+                            tint = OnGlassSoft,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(Modifier.size(7.dp))
+                        Text(
+                            attentionText,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = OnGlassSoft,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
 
@@ -138,19 +156,30 @@ fun DrivingScreen(
 
             if (alerting) {
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = GlassStrong,
+                    shape = RoundedCornerShape(16.dp),
+                    color = Glass,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Alarm.copy(alpha = 0.6f)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(Modifier.padding(20.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Rounded.WarningAmber,
+                                contentDescription = null,
+                                tint = Alarm,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(Modifier.size(8.dp))
+                            Text(
+                                "Eyes have been closed",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = Alarm,
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
                         Text(
-                            "Eyes have been closed",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Alarm,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "Open your eyes to silence the alarm.",
+                            "Open your eyes to silence the alarm. If this keeps " +
+                                "happening, pull over and rest.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = OnGlassSoft,
                         )
@@ -170,18 +199,34 @@ fun DrivingScreen(
                         style = MaterialTheme.typography.displayMedium,
                         color = OnGlass,
                     )
-                    Text(
-                        "ELAPSED",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = OnGlassSoft,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "ELAPSED",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = OnGlassSoft,
+                        )
+                        if (monitoringState.lastAnalysisMs > 0) {
+                            Spacer(Modifier.size(8.dp))
+                            Box(
+                                Modifier
+                                    .size(3.dp)
+                                    .background(OnGlassSoft, CircleShape),
+                            )
+                            Spacer(Modifier.size(8.dp))
+                            Text(
+                                "${monitoringState.lastAnalysisMs} ms/frame",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = OnGlassSoft,
+                            )
+                        }
+                    }
                 }
                 Button(
                     onClick = onStop,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = OnGlass,
-                        contentColor = Color(0xFF0B0F0E),
+                        contentColor = Color(0xFF0D1117),
                     ),
                     elevation = null,
                 ) {
@@ -203,14 +248,19 @@ private fun PipMonitoringContent(
     accent: Color,
     attentionText: String,
 ) {
-    Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(GlassSoft),
+    ) {
         Column(
             Modifier
                 .align(Alignment.TopCenter)
+                .statusBarsPadding()
                 .padding(top = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Surface(shape = RoundedCornerShape(100.dp), color = GlassStrong) {
+            Surface(shape = CircleShape, color = Glass) {
                 Row(
                     Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -229,8 +279,10 @@ private fun PipMonitoringContent(
                 "${TimeFormat.duration(monitoringState.elapsedMs)} · $attentionText",
                 style = MaterialTheme.typography.labelMedium,
                 color = OnGlass,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .background(Glass, RoundedCornerShape(100.dp))
+                    .background(Glass, CircleShape)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
