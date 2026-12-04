@@ -45,8 +45,9 @@ The interface was rebuilt around a quiet, GitHub-style visual language:
   a single blue accent (`#0969DA` / `#1F6FEB`) for actions, and green / amber /
   red reserved for state (monitoring, caution, alert) so colour always means
   something. Theme tokens live in `ui/theme/Color.kt` and adapt per mode via
-  `ColorScheme.success` / `attention` / `dangerContainer` extensions rather
-  than reading the system setting, so the in-app appearance override is exact.
+  the `ColorScheme.success` / `successContainer` / `attentionContainer`
+  extensions rather than reading the system setting, so the in-app appearance
+  override is exact.
 - **Type** — Inter (Regular / Medium / SemiBold / Bold) is bundled in
   `res/font`, so rendering is identical offline and on devices without
   Play Services. No downloadable fonts, no network.

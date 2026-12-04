@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Rational
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.activity.compose.LocalActivity
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,8 +75,12 @@ class MainActivity : ComponentActivity() {
     /** Compose-visible PiP flag; DrivingRoute reads it to swap layouts. */
     val pipMode: State<Boolean> get() = _pipMode
 
-    /** Build PiP params (9:16, auto-enter on S+, stop remote action). */
-    fun updatePipParams() {
+    /**
+     * PiP params: 9:16, auto-enter on S+, a source-rect hint for the transition
+     * and a stop remote action while monitoring. Shared by the proactive update
+     * and the explicit Back-triggered entry so they cannot drift apart.
+     */
+    private fun pipParams(): PictureInPictureParams.Builder {
         val builder = PictureInPictureParams.Builder()
             .setAspectRatio(Rational(9, 16))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -109,8 +113,13 @@ class MainActivity : ComponentActivity() {
                 ),
             )
         }
+        return builder
+    }
+
+    /** Pushes the current PiP params to the system. */
+    fun updatePipParams() {
         try {
-            setPictureInPictureParams(builder.build())
+            setPictureInPictureParams(pipParams().build())
         } catch (_: IllegalStateException) {
             // Can throw before the activity is fully resumed; harmless.
         }
@@ -118,23 +127,20 @@ class MainActivity : ComponentActivity() {
 
     /** Explicit entry point used by Back while monitoring is active. */
     fun requestEnterPip() {
-        if (!monitoringActive) return
-        if (isInPictureInPictureMode) return
+        if (!monitoringActive || isInPictureInPictureMode) return
         try {
-            enterPictureInPictureMode(
-                PictureInPictureParams.Builder().setAspectRatio(Rational(9, 16)).build(),
-            )
+            enterPictureInPictureMode(pipParams().build())
         } catch (_: IllegalStateException) {
         }
     }
 
     override fun onPictureInPictureModeChanged(
-        isInPip: Boolean,
+        isInPictureInPictureMode: Boolean,
         newConfig: Configuration,
     ) {
-        super.onPictureInPictureModeChanged(isInPip, newConfig)
-        _pipMode.value = isInPip
-        if (!isInPip) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        _pipMode.value = isInPictureInPictureMode
+        if (!isInPictureInPictureMode) {
             // Returned to full screen (tap on the mini window or expanded).
             // Nothing to rebind: the camera stayed composed the whole time.
             updatePipParams()
@@ -157,16 +163,6 @@ class MainActivity : ComponentActivity() {
         // focus) also lands here; PiP keeps monitoring alive.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && monitoringActive) {
             requestEnterPip()
-        }
-    }
-
-    override fun onStop() {
-        super.onStop()
-        // If we end up fully backgrounded without PiP (PiP unsupported on
-        // this device), the camera-type foreground service keeps monitoring
-        // alive; the notification remains the visible cue.
-        if (!isInPictureInPictureMode) {
-            // no-op: monitoring intentionally continues in background
         }
     }
 
@@ -203,8 +199,8 @@ fun DriveGuardApp(settingsVm: SettingsViewModel, settings: AppSettings) {
     var permissionContinuation by remember {
         mutableStateOf<((Boolean) -> Unit)?>(null)
     }
-    val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
     ) { grants ->
         permissionContinuation?.invoke(grants[Manifest.permission.CAMERA] == true)
         permissionContinuation = null
@@ -321,7 +317,7 @@ fun DriveGuardApp(settingsVm: SettingsViewModel, settings: AppSettings) {
                 appVersion = try {
                     context.packageManager
                         .getPackageInfo(context.packageName, 0).versionName ?: "?"
-                } catch (e: Exception) { "?" },
+                } catch (_: Exception) { "?" },
                 onBack = { navController.popBackStack() },
             )
         }

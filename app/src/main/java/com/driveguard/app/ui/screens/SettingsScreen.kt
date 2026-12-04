@@ -16,15 +16,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,12 +35,18 @@ import androidx.compose.ui.unit.dp
 import com.driveguard.app.data.AppSettings
 import com.driveguard.app.data.AppearanceMode
 import com.driveguard.app.detection.Sensitivity
+import com.driveguard.app.ui.components.ConfirmDialog
 import com.driveguard.app.ui.components.ListRow
 import com.driveguard.app.ui.components.PageHeader
 import com.driveguard.app.ui.components.RowDivider
+import com.driveguard.app.ui.components.Section
 import com.driveguard.app.ui.components.SectionCard
 import com.driveguard.app.ui.components.SectionLabel
 import com.driveguard.app.ui.components.ToggleRow
+
+/** "MEDIUM" → "Medium": the enum names are the labels. */
+private val Enum<*>.displayName: String
+    get() = name.lowercase().replaceFirstChar { it.uppercase() }
 
 /** Settings: monitoring, alerts, appearance, data, privacy. */
 @Composable
@@ -71,16 +74,11 @@ fun SettingsScreen(
         PageHeader(title = "Settings", onBack = onBack)
         Spacer(Modifier.height(8.dp))
 
-        SectionLabel("Monitoring")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Section("Monitoring") {
             Column(Modifier.selectableGroup()) {
                 Sensitivity.entries.forEachIndexed { index, level ->
                     if (index > 0) {
-                        HorizontalDivider(
-                            Modifier.padding(vertical = 4.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
+                        RowDivider(Modifier.padding(vertical = 4.dp))
                     }
                     Row(
                         Modifier
@@ -100,7 +98,7 @@ fun SettingsScreen(
                         )
                         Column(Modifier.padding(start = 10.dp)) {
                             Text(
-                                level.name.lowercase().replaceFirstChar { it.uppercase() },
+                                level.displayName,
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
@@ -124,9 +122,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(24.dp))
-        SectionLabel("Alerts")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Section("Alerts") {
             ToggleRow("Sound", settings.soundEnabled, onSoundChange)
             RowDivider()
             ToggleRow("Vibration", settings.vibrationEnabled, onVibrationChange)
@@ -150,18 +146,13 @@ fun SettingsScreen(
                     onClick = { onAppearanceChange(mode) },
                     shape = SegmentedButtonDefaults.itemShape(index, modes.size),
                 ) {
-                    Text(
-                        mode.name.lowercase().replaceFirstChar { it.uppercase() },
-                        style = MaterialTheme.typography.labelLarge,
-                    )
+                    Text(mode.displayName, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
 
         Spacer(Modifier.height(24.dp))
-        SectionLabel("Data")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Section("Data") {
             ListRow(
                 icon = Icons.Rounded.DeleteOutline,
                 title = "Clear session history",
@@ -172,9 +163,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(24.dp))
-        SectionLabel("About")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Section("About") {
             ListRow(
                 icon = Icons.Rounded.Shield,
                 title = "Privacy & data",
@@ -193,28 +182,16 @@ fun SettingsScreen(
     }
 
     if (confirmClear) {
-        AlertDialog(
-            onDismissRequest = { confirmClear = false },
-            title = { Text("Clear session history?") },
-            text = {
-                Text(
-                    "Every stored session will be deleted from this device. " +
-                        "This cannot be undone.",
-                )
+        ConfirmDialog(
+            title = "Clear session history?",
+            body = "Every stored session will be deleted from this device. " +
+                "This cannot be undone.",
+            confirmLabel = "Clear",
+            onConfirm = {
+                confirmClear = false
+                onClearHistory()
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmClear = false
-                        onClearHistory()
-                    },
-                ) {
-                    Text("Clear", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmClear = false }) { Text("Cancel") }
-            },
+            onDismiss = { confirmClear = false },
         )
     }
 }

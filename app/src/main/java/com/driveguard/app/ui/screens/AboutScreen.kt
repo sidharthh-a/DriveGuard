@@ -22,8 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.driveguard.app.ui.components.Mark
 import com.driveguard.app.ui.components.MetaChip
 import com.driveguard.app.ui.components.PageHeader
-import com.driveguard.app.ui.components.SectionCard
-import com.driveguard.app.ui.components.SectionLabel
+import com.driveguard.app.ui.components.Section
 
 /** About: identity, model transparency, limitations. */
 @Composable
@@ -64,9 +63,7 @@ fun AboutScreen(appVersion: String, onBack: () -> Unit) {
         )
 
         Spacer(Modifier.height(24.dp))
-        SectionLabel("Detection")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Section("Detection") {
             Text(
                 "Google ML Kit's bundled face model locates your face and " +
                     "reports an openness probability for each eye, entirely " +
@@ -78,9 +75,7 @@ fun AboutScreen(appVersion: String, onBack: () -> Unit) {
         }
 
         Spacer(Modifier.height(20.dp))
-        SectionLabel("Built with")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Section("Built with") {
             Text(
                 "Jetpack Compose, CameraX, Google ML Kit and Room — with the " +
                     "Inter typeface.",
@@ -90,9 +85,7 @@ fun AboutScreen(appVersion: String, onBack: () -> Unit) {
         }
 
         Spacer(Modifier.height(20.dp))
-        SectionLabel("Limitations")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Section("Limitations") {
             Text(
                 "Not a medical or certified safety device.\n" +
                     "Performance depends on lighting, glasses, camera angle and " +

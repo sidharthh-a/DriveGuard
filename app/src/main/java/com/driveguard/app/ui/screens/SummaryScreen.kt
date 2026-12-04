@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +26,7 @@ import com.driveguard.app.data.SessionSummary
 import com.driveguard.app.ui.components.EmptyState
 import com.driveguard.app.ui.components.MetricTile
 import com.driveguard.app.ui.components.PrimaryAction
+import com.driveguard.app.ui.components.RowDivider
 import com.driveguard.app.ui.components.SectionCard
 import com.driveguard.app.ui.theme.success
 import com.driveguard.app.ui.theme.successContainer
@@ -98,10 +98,7 @@ fun SummaryScreen(
                     )
                     MetricTile("Alerts", session.alertCount.toString(), Modifier.weight(1f))
                 }
-                HorizontalDivider(
-                    Modifier.padding(vertical = 16.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
+                RowDivider(Modifier.padding(vertical = 16.dp))
                 Row(Modifier.fillMaxWidth()) {
                     MetricTile(
                         "Interruptions",

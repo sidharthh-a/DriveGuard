@@ -32,16 +32,7 @@ class MonitoringService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_STOP -> {
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
-                return START_NOT_STICKY
-            }
-            else -> {
-                startAsForeground()
-            }
-        }
+        startAsForeground()
         return START_NOT_STICKY
     }
 
@@ -85,16 +76,11 @@ class MonitoringService : Service() {
         nm.createNotificationChannel(channel)
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-    }
-
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
         const val CHANNEL_ID = "monitoring"
         const val NOTIFICATION_ID = 42
-        const val ACTION_STOP = "com.driveguard.app.action.STOP_MONITORING"
 
         fun start(context: Context) {
             val intent = Intent(context, MonitoringService::class.java)

@@ -36,18 +36,25 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.driveguard.app.detection.DrowsinessDetector
+import com.driveguard.app.ui.theme.AttentionTextDark
+import com.driveguard.app.ui.theme.CanvasDark
+import com.driveguard.app.ui.theme.DangerTextDark
+import com.driveguard.app.ui.theme.InkDark
+import com.driveguard.app.ui.theme.InkFaintDark
+import com.driveguard.app.ui.theme.SuccessTextDark
 import com.driveguard.app.util.TimeFormat
 
 // Overlay palette: everything sits on top of the live camera, so it is the
-// dark canvas with one state accent. Mirrors the app's GitHub-dark tokens.
-private val Glass = Color(0xD90D1117)
-private val GlassSoft = Color(0x990D1117)
-private val OnGlass = Color(0xFFF0F6FC)
-private val OnGlassSoft = Color(0xFFB1BAC4)
+// dark canvas with one state accent, whatever appearance the app is in. The
+// values come from the theme so there is no second copy of the palette here.
+private val Glass = CanvasDark.copy(alpha = 0.85f)
+private val GlassSoft = CanvasDark.copy(alpha = 0.60f)
+private val OnGlass = InkDark
+private val OnGlassSoft = InkFaintDark
 
-private val Calm = Color(0xFF3FB950)
-private val Caution = Color(0xFFD29922)
-private val Alarm = Color(0xFFF85149)
+private val Calm = SuccessTextDark
+private val Caution = AttentionTextDark
+private val Alarm = DangerTextDark
 
 /**
  * The active-monitoring overlay: current state, the eye reading, the timer and
@@ -226,7 +233,7 @@ fun DrivingScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = OnGlass,
-                        contentColor = Color(0xFF0D1117),
+                        contentColor = CanvasDark,
                     ),
                     elevation = null,
                 ) {
@@ -303,9 +310,6 @@ data class MonitoringUiState(
     val faceState: FaceState = FaceState.FACE_OK,
     val eyeStateLabel: String = "Eyes open",
     val elapsedMs: Long = 0,
-    val modelError: Boolean = false,
-    /** True once at least one frame has been processed (hides initial flash). */
-    val faceSeenOnce: Boolean = false,
     /** Wall-clock duration of the last analysis cycle, for the perf readout. */
     val lastAnalysisMs: Long = 0,
     /** True when the compact picture-in-picture variant should render. */

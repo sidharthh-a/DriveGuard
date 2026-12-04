@@ -14,8 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.driveguard.app.ui.components.PageHeader
-import com.driveguard.app.ui.components.SectionCard
-import com.driveguard.app.ui.components.SectionLabel
+import com.driveguard.app.ui.components.Section
 
 /**
  * Privacy page. Every claim here is enforced by the implementation:
@@ -41,9 +40,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
         )
 
         Spacer(Modifier.height(24.dp))
-        SectionLabel("Camera")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Section("Camera") {
             Text(
                 "DriveGuard uses the front camera only while monitoring is " +
                     "active. Frames are analysed in memory in real time and are " +
@@ -54,9 +51,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
         }
 
         Spacer(Modifier.height(20.dp))
-        SectionLabel("Processing")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Section("Processing") {
             Text(
                 "Face detection and eye-state classification run entirely on " +
                     "your device. The app has no network permission — it cannot " +
@@ -69,9 +64,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
         }
 
         Spacer(Modifier.height(20.dp))
-        SectionLabel("What is stored")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Section("What is stored") {
             Text(
                 "Only session records: start time, duration, number of alerts " +
                     "and monitoring interruptions, plus average per-frame " +
@@ -84,9 +77,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
         }
 
         Spacer(Modifier.height(20.dp))
-        SectionLabel("Permissions")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Section("Permissions") {
             Text(
                 "Camera — live eye-state monitoring.\n" +
                     "Vibrate — drowsiness alerts.\n" +
@@ -101,9 +92,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
         }
 
         Spacer(Modifier.height(20.dp))
-        SectionLabel("No accounts, no tracking")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Section("No accounts, no tracking") {
             Text(
                 "DriveGuard requires no login, contains no ads and no " +
                     "analytics, and does not sell or share data. It works " +

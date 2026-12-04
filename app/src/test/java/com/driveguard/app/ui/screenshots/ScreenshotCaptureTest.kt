@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -76,12 +77,7 @@ class ScreenshotCaptureTest {
                                     listOf(Color(0xFF26313D), Color(0xFF101720)),
                                 )
                             } else {
-                                Brush.verticalGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.background,
-                                        MaterialTheme.colorScheme.background,
-                                    ),
-                                )
+                                SolidColor(MaterialTheme.colorScheme.background)
                             },
                         )
                         .padding(top = 24.dp),
@@ -175,42 +171,19 @@ class ScreenshotCaptureTest {
     }
 
     @Test
-    fun settings() = capture("09-settings") {
-        SettingsScreen(
-            settings = AppSettings(onboardingCompleted = true, precheckDismissed = true),
-            onBack = {},
-            onSensitivityChange = {},
-            onSoundChange = {},
-            onVibrationChange = {},
-            onAppearanceChange = {},
-            onShowPrecheckChange = {},
-            onClearHistory = {},
-            onOpenPrivacy = {},
-            onOpenAbout = {},
-        )
-    }
+    fun settings() = capture("09-settings") { SettingsContent() }
 
     @Test
-    fun settingsDark() = capture("10-settings-dark", AppearanceMode.DARK) {
-        SettingsScreen(
-            settings = AppSettings(onboardingCompleted = true, precheckDismissed = true),
-            onBack = {},
-            onSensitivityChange = {},
-            onSoundChange = {},
-            onVibrationChange = {},
-            onAppearanceChange = {},
-            onShowPrecheckChange = {},
-            onClearHistory = {},
-            onOpenPrivacy = {},
-            onOpenAbout = {},
-        )
-    }
+    fun settingsDark() = capture("10-settings-dark", AppearanceMode.DARK) { SettingsContent() }
 
     /** Taller viewport so the whole Settings screen (incl. appearance and data)
      *  is visible for layout review; not used as a store screenshot. */
     @Test
     @Config(sdk = [35], qualifiers = "w360dp-h880dp-xxhdpi")
-    fun settingsFull() = capture("09-settings-full") {
+    fun settingsFull() = capture("09-settings-full") { SettingsContent() }
+
+    @Composable
+    private fun SettingsContent() {
         SettingsScreen(
             settings = AppSettings(onboardingCompleted = true, precheckDismissed = true),
             onBack = {},

@@ -15,20 +15,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -109,6 +109,24 @@ fun SectionCard(
     }
 }
 
+/**
+ * A titled section: the uppercase label and its card, with the one gap the
+ * whole app uses between them. Screens that stack several sections use this
+ * instead of repeating label + spacer + card.
+ */
+@Composable
+fun Section(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier) {
+        SectionLabel(title)
+        Spacer(Modifier.height(8.dp))
+        SectionCard(content = content)
+    }
+}
+
 /** Small uppercase label that opens a group of content. */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
@@ -175,29 +193,6 @@ fun PrimaryAction(
     }
 }
 
-/** Quiet secondary action, same geometry as [PrimaryAction]. */
-@Composable
-fun SecondaryAction(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(48.dp),
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-        elevation = null,
-    ) {
-        Text(text, style = MaterialTheme.typography.titleMedium)
-    }
-}
-
 /** Quiet, centered empty state. */
 @Composable
 fun EmptyState(
@@ -235,34 +230,6 @@ fun EmptyState(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-    }
-}
-
-/** Inline caution — amber, quiet, never red. */
-@Composable
-fun WarningBanner(text: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-    ) {
-        Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Icon(
-                Icons.Rounded.WarningAmber,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                modifier = Modifier.size(17.dp),
-            )
-            Spacer(Modifier.size(10.dp))
-            Text(
-                text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onTertiaryContainer,
-            )
-        }
     }
 }
 
@@ -381,13 +348,40 @@ fun ToggleRow(
     }
 }
 
-/** Thin inset divider used between rows inside one card. */
+/** Thin divider between rows inside one card, or between stacked blocks. */
 @Composable
 fun RowDivider(modifier: Modifier = Modifier) {
-    androidx.compose.material3.HorizontalDivider(
+    HorizontalDivider(
         modifier = modifier,
         thickness = 1.dp,
         color = MaterialTheme.colorScheme.outlineVariant,
+    )
+}
+
+/**
+ * Confirmation for a destructive, irreversible action: error-coloured confirm
+ * label, quiet Cancel, nothing pre-selected.
+ */
+@Composable
+fun ConfirmDialog(
+    title: String,
+    body: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(body) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(confirmLabel, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
     )
 }
 
@@ -407,9 +401,3 @@ fun MetaChip(text: String, modifier: Modifier = Modifier) {
         )
     }
 }
-
-/** Spacer with a fixed height, for readability in screen code. */
-@Composable
-fun VSpace(height: Dp) = Spacer(Modifier.height(height))
-
-internal val CardShape = RoundedCornerShape(12.dp)

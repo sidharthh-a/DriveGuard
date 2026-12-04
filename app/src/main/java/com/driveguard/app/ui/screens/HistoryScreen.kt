@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.driveguard.app.data.SessionSummary
+import com.driveguard.app.ui.components.ConfirmDialog
 import com.driveguard.app.ui.components.EmptyState
 import com.driveguard.app.ui.components.MetaChip
 import com.driveguard.app.ui.components.PageHeader
@@ -91,55 +91,32 @@ fun HistoryScreen(
     }
 
     if (confirmClear) {
-        AlertDialog(
-            onDismissRequest = { confirmClear = false },
-            title = { Text("Clear all history?") },
-            text = {
-                Text(
-                    "All ${sessions.size} stored sessions will be deleted from " +
-                        "this device. This cannot be undone.",
-                )
+        ConfirmDialog(
+            title = "Clear all history?",
+            body = "All ${sessions.size} stored sessions will be deleted from " +
+                "this device. This cannot be undone.",
+            confirmLabel = "Clear all",
+            onConfirm = {
+                confirmClear = false
+                onClearAll()
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmClear = false
-                        onClearAll()
-                    },
-                ) {
-                    Text("Clear all", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmClear = false }) { Text("Cancel") }
-            },
+            onDismiss = { confirmClear = false },
         )
     }
 
     pendingDelete?.let { session ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text("Delete this session?") },
-            text = {
-                Text(
-                    "${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-                        .format(Date(session.startedAtMs))} will be removed from " +
-                        "this device.",
-                )
+        ConfirmDialog(
+            title = "Delete this session?",
+            body = "${
+                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                    .format(Date(session.startedAtMs))
+            } will be removed from this device.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                onDelete(session.id)
+                pendingDelete = null
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onDelete(session.id)
-                        pendingDelete = null
-                    },
-                ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
-            },
+            onDismiss = { pendingDelete = null },
         )
     }
 }

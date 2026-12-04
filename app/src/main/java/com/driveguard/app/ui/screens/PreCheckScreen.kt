@@ -23,8 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.driveguard.app.ui.components.PageHeader
 import com.driveguard.app.ui.components.PrimaryAction
 import com.driveguard.app.ui.components.RowDivider
-import com.driveguard.app.ui.components.SectionCard
-import com.driveguard.app.ui.components.SectionLabel
+import com.driveguard.app.ui.components.Section
 import com.driveguard.app.ui.theme.success
 
 private val CHECKLIST = listOf(
@@ -56,9 +55,7 @@ fun PreCheckScreen(
         )
 
         Spacer(Modifier.height(24.dp))
-        SectionLabel("Checklist")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Section("Checklist") {
             CHECKLIST.forEachIndexed { index, item ->
                 if (index > 0) RowDivider()
                 Row(

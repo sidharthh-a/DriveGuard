@@ -17,7 +17,6 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +31,7 @@ import com.driveguard.app.data.SessionSummary
 import com.driveguard.app.ui.components.Mark
 import com.driveguard.app.ui.components.MetricTile
 import com.driveguard.app.ui.components.PrimaryAction
+import com.driveguard.app.ui.components.RowDivider
 import com.driveguard.app.ui.components.SectionCard
 import com.driveguard.app.ui.components.SectionLabel
 import com.driveguard.app.ui.components.StatusPill
@@ -174,10 +174,7 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                HorizontalDivider(
-                    Modifier.padding(vertical = 14.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
+                RowDivider(Modifier.padding(vertical = 14.dp))
                 Text(
                     if (latestSession.monitoringInterruptions == 0) {
                         "No monitoring interruptions. Everything was measured on " +

@@ -19,14 +19,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "playstore", "graphics")
 FONT_DIR = os.path.join(ROOT, "tools", "fonts")
 
+# GitHub-dark palette, mirroring app/src/main/java/com/driveguard/app/ui/theme/Color.kt.
 INK = (13, 17, 23)
 INK_RAISED = (21, 27, 35)
 BORDER = (61, 68, 77)
 BLUE = (68, 147, 248)
-BLUE_BRIGHT = (88, 166, 255)
-GREEN = (88, 166, 255)
+# The tile bevel is deliberately a shade darker than the card border.
+TILE_EDGE = (48, 54, 61)
+GREEN = (63, 185, 80)
 TEXT = (240, 246, 252)
 MUTED = (145, 154, 161)
+PILL_TEXT = (201, 209, 217)
 
 SS = 4  # supersampling factor
 
@@ -91,7 +94,7 @@ def rounded_tile(size, radius_ratio=0.225, fill=INK):
     d.rounded_rectangle(
         [1, 1, big - 2, big - 2],
         radius=int(big * radius_ratio),
-        outline=(48, 54, 61),
+        outline=TILE_EDGE,
         width=max(1, big // 512),
     )
     return img
@@ -138,9 +141,9 @@ def feature_graphic():
 
     # Faint GitHub-style grid.
     for x in range(0, big[0], px(32)):
-        d.line([(x, 0), (x, big[1])], fill=(21, 27, 35), width=1)
+        d.line([(x, 0), (x, big[1])], fill=INK_RAISED, width=1)
     for y in range(0, big[1], px(32)):
-        d.line([(0, y), (big[0], y)], fill=(21, 27, 35), width=1)
+        d.line([(0, y), (big[0], y)], fill=INK_RAISED, width=1)
 
     # Brand tile with the shield-eye mark.
     tile = rounded_tile(120, fill=INK_RAISED).resize((px(120), px(120)), Image.LANCZOS)
@@ -163,20 +166,20 @@ def feature_graphic():
     d.rounded_rectangle(
         [px(228), pill_y, px(396), pill_y + pill_h],
         radius=pill_h // 2,
-        fill=(21, 27, 35),
+        fill=INK_RAISED,
         outline=BORDER,
         width=px(1),
     )
     d.ellipse(
         [px(244), pill_y + px(14), px(256), pill_y + px(26)],
-        fill=(63, 185, 80),
+        fill=GREEN,
     )
-    d.text((px(266), pill_y + px(7)), "No account", font=medium, fill=(201, 209, 217))
+    d.text((px(266), pill_y + px(7)), "No account", font=medium, fill=PILL_TEXT)
 
     d.rounded_rectangle(
         [px(410), pill_y, px(514), pill_y + pill_h],
         radius=pill_h // 2,
-        fill=(21, 27, 35),
+        fill=INK_RAISED,
         outline=BORDER,
         width=px(1),
     )
@@ -184,7 +187,7 @@ def feature_graphic():
         [px(426), pill_y + px(14), px(438), pill_y + px(26)],
         fill=BLUE,
     )
-    d.text((px(448), pill_y + px(7)), "Offline", font=medium, fill=(201, 209, 217))
+    d.text((px(448), pill_y + px(7)), "Offline", font=medium, fill=PILL_TEXT)
 
     return img.resize((w, h), Image.LANCZOS)
 
