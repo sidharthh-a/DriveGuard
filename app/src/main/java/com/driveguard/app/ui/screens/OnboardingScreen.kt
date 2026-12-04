@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.driveguard.app.ui.components.Mark
 import com.driveguard.app.ui.components.PrimaryAction
+import com.driveguard.app.ui.components.SectionLabel
 import kotlinx.coroutines.launch
 
 private data class OnboardingPage(
@@ -62,7 +64,7 @@ private val PAGES = listOf(
         Icons.Rounded.Shield,
         "Your camera data never leaves your phone",
         "Every frame is processed on your device. Nothing is uploaded, stored " +
-            "or shared. No account, no internet connection required.",
+            "or shared. No account and no network permission.",
     ),
     OnboardingPage(
         Icons.Rounded.WarningAmber,
@@ -84,10 +86,10 @@ fun OnboardingScreen(onFinished: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .padding(horizontal = 24.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().height(48.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -111,13 +113,13 @@ fun OnboardingScreen(onFinished: () -> Unit) {
             state = pagerState,
             modifier = Modifier.weight(1f),
         ) { page ->
-            OnboardingPageContent(PAGES[page])
+            OnboardingPageContent(PAGES[page], page, PAGES.size)
         }
 
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(vertical = 20.dp),
+                .padding(vertical = 16.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -126,7 +128,8 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                 Box(
                     Modifier
                         .padding(horizontal = 3.dp)
-                        .size(if (selected) 7.dp else 5.dp)
+                        .height(5.dp)
+                        .width(if (selected) 20.dp else 5.dp)
                         .background(
                             color = if (selected) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.outlineVariant,
@@ -154,7 +157,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
 }
 
 @Composable
-private fun OnboardingPageContent(page: OnboardingPage) {
+private fun OnboardingPageContent(page: OnboardingPage, pageIndex: Int, total: Int) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -164,18 +167,20 @@ private fun OnboardingPageContent(page: OnboardingPage) {
     ) {
         Box(
             Modifier
-                .size(64.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                .size(72.dp)
+                .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 page.icon,
                 contentDescription = null,
-                modifier = Modifier.size(26.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(30.dp),
+                tint = MaterialTheme.colorScheme.primary,
             )
         }
         Spacer(Modifier.height(28.dp))
+        SectionLabel("Step ${pageIndex + 1} of $total")
+        Spacer(Modifier.height(8.dp))
         Text(
             page.title,
             style = MaterialTheme.typography.headlineMedium,

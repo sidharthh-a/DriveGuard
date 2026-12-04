@@ -5,5 +5,5 @@
     <string name="notif_channel_desc">Shows when drowsiness monitoring is active</string>
     <string name="notif_monitoring_title">DriveGuard monitoring</string>
     <string name="notif_monitoring_text">Watching for signs of drowsiness — tap to return</string>
-<string name="pip_action_stop">Stop monitoring</string>
+    <string name="pip_action_stop">Stop monitoring</string>
 </resources>

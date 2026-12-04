@@ -1,5 +1,7 @@
 package com.driveguard.app.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,48 +20,50 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.driveguard.app.ui.components.Mark
-import com.driveguard.app.ui.components.SectionCard
-import com.driveguard.app.ui.components.SectionLabel
+import com.driveguard.app.ui.components.MetaChip
+import com.driveguard.app.ui.components.PageHeader
+import com.driveguard.app.ui.components.Section
 
 /** About: identity, model transparency, limitations. */
 @Composable
-fun AboutScreen(appVersion: String) {
+fun AboutScreen(appVersion: String, onBack: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
             .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 20.dp),
     ) {
-        Text(
-            "About",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(vertical = 16.dp),
-        )
+        PageHeader(title = "About", onBack = onBack)
+        Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Mark(tint = MaterialTheme.colorScheme.primary, size = 28.dp)
-            Spacer(Modifier.size(12.dp))
+            Box(
+                Modifier
+                    .size(56.dp)
+                    .background(
+                        MaterialTheme.colorScheme.primaryContainer,
+                        RoundedCornerShape(14.dp),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Mark(tint = MaterialTheme.colorScheme.primary, size = 30.dp)
+            }
+            Spacer(Modifier.size(14.dp))
             Column {
                 Text("DriveGuard", style = MaterialTheme.typography.titleLarge)
-                Text(
-                    "Version $appVersion",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Spacer(Modifier.height(4.dp))
+                MetaChip("Version $appVersion")
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         Text(
             "Real-time driver drowsiness detection, entirely on your phone.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Spacer(Modifier.height(28.dp))
-        SectionLabel("Detection")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Spacer(Modifier.height(24.dp))
+        Section("Detection") {
             Text(
                 "Google ML Kit's bundled face model locates your face and " +
                     "reports an openness probability for each eye, entirely " +
@@ -70,20 +75,17 @@ fun AboutScreen(appVersion: String) {
         }
 
         Spacer(Modifier.height(20.dp))
-        SectionLabel("Built with")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Section("Built with") {
             Text(
-                "Jetpack Compose, CameraX and Google ML Kit.",
+                "Jetpack Compose, CameraX, Google ML Kit and Room — with the " +
+                    "Inter typeface.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
         Spacer(Modifier.height(20.dp))
-        SectionLabel("Limitations")
-        Spacer(Modifier.height(8.dp))
-        SectionCard {
+        Section("Limitations") {
             Text(
                 "Not a medical or certified safety device.\n" +
                     "Performance depends on lighting, glasses, camera angle and " +

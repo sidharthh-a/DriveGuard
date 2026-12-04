@@ -7,12 +7,15 @@ import android.app.RemoteAction
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.activity.compose.LocalActivity
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,16 +60,6 @@ class MainActivity : ComponentActivity() {
         private const val REQ_STOP_MONITORING = 1001
     }
 
-    private var permissionCallback: ((Boolean) -> Unit)? = null
-
-    private val permissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-            val cameraGranted = grants[Manifest.permission.CAMERA] == true
-            val cb = permissionCallback
-            permissionCallback = null
-            cb?.invoke(cameraGranted)
-        }
-
     // ---------------------------------------------------------------------
     // Picture-in-picture support (mini floating monitoring window)
     // ---------------------------------------------------------------------
@@ -83,13 +75,23 @@ class MainActivity : ComponentActivity() {
     /** Compose-visible PiP flag; DrivingRoute reads it to swap layouts. */
     val pipMode: State<Boolean> get() = _pipMode
 
-    /** Build PiP params (9:16, auto-enter on S+, stop remote action). */
-    fun updatePipParams() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    /**
+     * PiP params: 9:16, auto-enter on S+, a source-rect hint for the transition
+     * and a stop remote action while monitoring. Shared by the proactive update
+     * and the explicit Back-triggered entry so they cannot drift apart.
+     */
+    private fun pipParams(): PictureInPictureParams.Builder {
         val builder = PictureInPictureParams.Builder()
             .setAspectRatio(Rational(9, 16))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setAutoEnterEnabled(monitoringActive)
+        }
+        // Source rect keeps the PiP transition animation anchored to the app
+        // window instead of zooming out of the whole screen (lint:
+        // PictureInPictureIssue).
+        val decor = window.decorView
+        if (decor.width > 0 && decor.height > 0) {
+            builder.setSourceRectHint(Rect(0, 0, decor.width, decor.height))
         }
         if (monitoringActive) {
             builder.setActions(
@@ -111,8 +113,13 @@ class MainActivity : ComponentActivity() {
                 ),
             )
         }
+        return builder
+    }
+
+    /** Pushes the current PiP params to the system. */
+    fun updatePipParams() {
         try {
-            setPictureInPictureParams(builder.build())
+            setPictureInPictureParams(pipParams().build())
         } catch (_: IllegalStateException) {
             // Can throw before the activity is fully resumed; harmless.
         }
@@ -120,24 +127,20 @@ class MainActivity : ComponentActivity() {
 
     /** Explicit entry point used by Back while monitoring is active. */
     fun requestEnterPip() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        if (!monitoringActive) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode) return
+        if (!monitoringActive || isInPictureInPictureMode) return
         try {
-            enterPictureInPictureMode(
-                PictureInPictureParams.Builder().setAspectRatio(Rational(9, 16)).build(),
-            )
+            enterPictureInPictureMode(pipParams().build())
         } catch (_: IllegalStateException) {
         }
     }
 
     override fun onPictureInPictureModeChanged(
-        isInPip: Boolean,
+        isInPictureInPictureMode: Boolean,
         newConfig: Configuration,
     ) {
-        super.onPictureInPictureModeChanged(isInPip, newConfig)
-        _pipMode.value = isInPip
-        if (!isInPip) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        _pipMode.value = isInPictureInPictureMode
+        if (!isInPictureInPictureMode) {
             // Returned to full screen (tap on the mini window or expanded).
             // Nothing to rebind: the camera stayed composed the whole time.
             updatePipParams()
@@ -163,19 +166,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onStop() {
-        super.onStop()
-        // If we end up fully backgrounded without PiP (PiP unsupported on
-        // this device), the camera-type foreground service keeps monitoring
-        // alive; the notification remains the visible cue.
-        if (!isInPictureInPictureMode) {
-            // no-op: monitoring intentionally continues in background
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Draw behind the system bars; every screen applies safeDrawingPadding.
+        // The Compose theme then keeps the bar icons legible for the chosen
+        // in-app appearance mode.
+        enableEdgeToEdge()
         setContent {
             val settingsVm: SettingsViewModel = viewModel()
             val settings by settingsVm.settings.collectAsStateWithLifecycle()
@@ -190,22 +187,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Requests CAMERA (+notifications on 33+); resumes via callback. */
-    fun requestCriticalPermissions(onResult: (cameraGranted: Boolean) -> Unit) {
-        val needed = buildList {
-            add(Manifest.permission.CAMERA)
-            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        val missing = needed.filter {
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
-        }
-        if (missing.isEmpty()) {
-            onResult(true)
-        } else {
-            permissionCallback = onResult
-            permissionLauncher.launch(missing.toTypedArray())
-        }
-    }
 }
 
 @Composable
@@ -218,8 +199,8 @@ fun DriveGuardApp(settingsVm: SettingsViewModel, settings: AppSettings) {
     var permissionContinuation by remember {
         mutableStateOf<((Boolean) -> Unit)?>(null)
     }
-    val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
     ) { grants ->
         permissionContinuation?.invoke(grants[Manifest.permission.CAMERA] == true)
         permissionContinuation = null
@@ -309,6 +290,7 @@ fun DriveGuardApp(settingsVm: SettingsViewModel, settings: AppSettings) {
             val sessions by historyVm.sessions.collectAsStateWithLifecycle()
             HistoryScreen(
                 sessions = sessions,
+                onBack = { navController.popBackStack() },
                 onDelete = { historyVm.delete(it) },
                 onClearAll = { historyVm.clearAll() },
             )
@@ -317,10 +299,12 @@ fun DriveGuardApp(settingsVm: SettingsViewModel, settings: AppSettings) {
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 settings = settings,
+                onBack = { navController.popBackStack() },
                 onSensitivityChange = { settingsVm.setSensitivity(it) },
                 onSoundChange = { settingsVm.setSound(it) },
                 onVibrationChange = { settingsVm.setVibration(it) },
                 onAppearanceChange = { settingsVm.setAppearance(it) },
+                onShowPrecheckChange = { settingsVm.setShowPrecheck(it) },
                 onClearHistory = { historyVm.clearAll() },
                 onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
                 onOpenAbout = { navController.navigate(Routes.ABOUT) },
@@ -333,10 +317,13 @@ fun DriveGuardApp(settingsVm: SettingsViewModel, settings: AppSettings) {
                 appVersion = try {
                     context.packageManager
                         .getPackageInfo(context.packageName, 0).versionName ?: "?"
-                } catch (e: Exception) { "?" },
+                } catch (_: Exception) { "?" },
+                onBack = { navController.popBackStack() },
             )
         }
 
-        composable(Routes.PRIVACY) { PrivacyScreen() }
+        composable(Routes.PRIVACY) {
+            PrivacyScreen(onBack = { navController.popBackStack() })
+        }
     }
 }

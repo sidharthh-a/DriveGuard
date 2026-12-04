@@ -12,18 +12,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.driveguard.app.ui.components.PageHeader
 import com.driveguard.app.ui.components.PrimaryAction
-import com.driveguard.app.ui.components.SectionLabel
+import com.driveguard.app.ui.components.RowDivider
+import com.driveguard.app.ui.components.Section
+import com.driveguard.app.ui.theme.success
 
 private val CHECKLIST = listOf(
     "Mount your phone securely",
@@ -32,7 +33,7 @@ private val CHECKLIST = listOf(
     "Keep your eyes on the road",
 )
 
-/** Pre-drive checklist. Skipping is remembered; returning users see it rarely. */
+/** Pre-drive checklist. Re-enable it any time in Settings → Monitoring. */
 @Composable
 fun PreCheckScreen(
     onStartMonitoring: () -> Unit,
@@ -43,13 +44,9 @@ fun PreCheckScreen(
             .fillMaxSize()
             .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
-            .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
     ) {
-        Text(
-            "Before you start",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+        PageHeader(title = "Before you start", onBack = onCancel)
         Spacer(Modifier.height(8.dp))
         Text(
             "A few seconds of preparation keeps monitoring reliable.",
@@ -57,39 +54,37 @@ fun PreCheckScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Spacer(Modifier.height(36.dp))
-        SectionLabel("Checklist")
-        Spacer(Modifier.height(4.dp))
-        CHECKLIST.forEachIndexed { index, item ->
-            if (index > 0) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.size(14.dp))
-                Text(item, style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(24.dp))
+        Section("Checklist") {
+            CHECKLIST.forEachIndexed { index, item ->
+                if (index > 0) RowDivider()
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.success,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.size(12.dp))
+                    Text(item, style = MaterialTheme.typography.bodyLarge)
+                }
             }
         }
 
-        Spacer(Modifier.height(36.dp))
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "This list appears before your first drive. You can turn it back " +
+                "on in Settings → Monitoring.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Spacer(Modifier.height(32.dp))
         PrimaryAction(text = "Start monitoring", onClick = onStartMonitoring)
-        Spacer(Modifier.height(4.dp))
-        TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                "Back",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }

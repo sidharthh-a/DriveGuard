@@ -1,5 +1,6 @@
 package com.driveguard.app.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,22 +11,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.driveguard.app.data.SessionSummary
+import com.driveguard.app.ui.components.ConfirmDialog
 import com.driveguard.app.ui.components.EmptyState
+import com.driveguard.app.ui.components.MetaChip
+import com.driveguard.app.ui.components.PageHeader
+import com.driveguard.app.ui.components.SectionCard
 import com.driveguard.app.util.TimeFormat
 import java.text.DateFormat
 import java.util.Date
@@ -34,85 +42,115 @@ import java.util.Date
 @Composable
 fun HistoryScreen(
     sessions: List<SessionSummary>,
+    onBack: () -> Unit,
     onDelete: (Long) -> Unit,
     onClearAll: () -> Unit,
 ) {
+    var confirmClear by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<SessionSummary?>(null) }
+
     Column(
         Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 20.dp),
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "History",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(vertical = 16.dp),
-            )
-            if (sessions.isNotEmpty()) {
-                TextButton(onClick = onClearAll) {
-                    Text(
-                        "Clear all",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+        PageHeader(
+            title = "History",
+            onBack = onBack,
+            actions = {
+                if (sessions.isNotEmpty()) {
+                    TextButton(onClick = { confirmClear = true }) {
+                        Text(
+                            "Clear all",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-            }
-        }
+            },
+        )
 
         if (sessions.isEmpty()) {
             EmptyState(
                 icon = Icons.Rounded.History,
                 title = "No sessions yet",
-                body = "Completed driving sessions will appear here.",
+                body = "Completed driving sessions will appear here, with " +
+                    "duration, alerts and monitoring interruptions.",
             )
         } else {
-            LazyColumn {
-                itemsIndexed(sessions, key = { _, s -> s.id }) { index, session ->
-                    if (index > 0) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    }
-                    SessionRow(session, onDelete)
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
+            ) {
+                items(sessions, key = { it.id }) { session ->
+                    SessionCard(session, onDelete = { pendingDelete = session })
                 }
             }
         }
     }
+
+    if (confirmClear) {
+        ConfirmDialog(
+            title = "Clear all history?",
+            body = "All ${sessions.size} stored sessions will be deleted from " +
+                "this device. This cannot be undone.",
+            confirmLabel = "Clear all",
+            onConfirm = {
+                confirmClear = false
+                onClearAll()
+            },
+            onDismiss = { confirmClear = false },
+        )
+    }
+
+    pendingDelete?.let { session ->
+        ConfirmDialog(
+            title = "Delete this session?",
+            body = "${
+                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                    .format(Date(session.startedAtMs))
+            } will be removed from this device.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                onDelete(session.id)
+                pendingDelete = null
+            },
+            onDismiss = { pendingDelete = null },
+        )
+    }
 }
 
 @Composable
-private fun SessionRow(session: SessionSummary, onDelete: (Long) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-            Text(
-                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-                    .format(Date(session.startedAtMs)),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                "${TimeFormat.durationHuman(session.durationMs)} · " +
-                    "${session.alertCount} alerts",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        IconButton(onClick = { onDelete(session.id) }) {
-            Icon(
-                Icons.Rounded.Close,
-                contentDescription = "Delete session",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
+private fun SessionCard(session: SessionSummary, onDelete: () -> Unit) {
+    SectionCard {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                        .format(Date(session.startedAtMs)),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MetaChip(TimeFormat.durationHuman(session.durationMs))
+                    MetaChip("${session.alertCount} alerts")
+                    if (session.monitoringInterruptions > 0) {
+                        MetaChip(
+                        "${session.monitoringInterruptions} " +
+                            if (session.monitoringInterruptions == 1) "gap" else "gaps",
+                    )
+                    }
+                }
+            }
+            IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    Icons.Rounded.DeleteOutline,
+                    contentDescription = "Delete session",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(17.dp),
+                )
+            }
         }
     }
 }

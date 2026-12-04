@@ -26,11 +26,29 @@ android {
     signingConfigs {
         create("release") {
             val storeFilePath = System.getenv("DG_STORE_FILE")
-            if (storeFilePath != null) {
-                storeFile = file(storeFilePath)
-                storePassword = System.getenv("DG_STORE_PASSWORD")
-                keyAlias = System.getenv("DG_KEY_ALIAS")
-                keyPassword = System.getenv("DG_KEY_PASSWORD")
+            val storePasswordEnv = System.getenv("DG_STORE_PASSWORD")
+            val keyAliasEnv = System.getenv("DG_KEY_ALIAS")
+            val keyPasswordEnv = System.getenv("DG_KEY_PASSWORD")
+            val complete = listOf(
+                storeFilePath,
+                storePasswordEnv,
+                keyAliasEnv,
+                keyPasswordEnv,
+            ).all { !it.isNullOrBlank() }
+            if (complete) {
+                storeFile = file(storeFilePath!!)
+                storePassword = storePasswordEnv
+                keyAlias = keyAliasEnv
+                keyPassword = keyPasswordEnv
+            } else if (storeFilePath != null) {
+                // A partial set would otherwise fail deep inside AGP with an
+                // opaque message. Say exactly what is missing instead.
+                logger.warn(
+                    "DriveGuard: DG_STORE_FILE is set but the release keystore " +
+                        "credentials are incomplete. Set DG_STORE_PASSWORD, " +
+                        "DG_KEY_ALIAS and DG_KEY_PASSWORD too — the release " +
+                        "build stays unsigned until then.",
+                )
             }
         }
     }
@@ -110,6 +128,7 @@ dependencies {
     implementation(libs.compose.animation)
     implementation(libs.navigation.compose)
     debugImplementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.test.manifest)
 
     // Persistence
     implementation(libs.datastore.preferences)
@@ -136,6 +155,9 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.ext.junit)
 
     // Instrumented tests
     androidTestImplementation(libs.androidx.test.ext.junit)

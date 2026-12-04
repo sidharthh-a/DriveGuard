@@ -1,12 +1,12 @@
 package com.driveguard.app.ui.screens
 
-import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -17,9 +17,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.driveguard.app.MainActivity
@@ -74,14 +75,12 @@ fun DrivingRoute(onStopped: (Long) -> Unit) {
     val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
 
     var modelReady by remember { mutableStateOf<Boolean?>(null) }
-    var cameraActive by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         vm.prepare { ready ->
             modelReady = ready
             if (ready) {
                 vm.start(lifecycleOwner, previewView)
-                cameraActive = true
                 activity?.monitoringStopRequest = { vm.stop() }
             }
         }
@@ -122,9 +121,7 @@ fun DrivingRoute(onStopped: (Long) -> Unit) {
 @Composable
 private fun LoadingOverlay() {
     Box(Modifier.fillMaxSize()) {
-        androidx.compose.material3.CircularProgressIndicator(
-            modifier = Modifier.align(androidx.compose.ui.Alignment.Center),
-        )
+        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
     }
 }
 

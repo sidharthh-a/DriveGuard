@@ -21,6 +21,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun completeOnboarding() = launch { repo.setOnboardingCompleted(true) }
     fun dismissPrecheck() = launch { repo.setPrecheckDismissed(true) }
+
+    /** "Pre-drive checklist" toggle: show it before a drive, or skip it. */
+    fun setShowPrecheck(show: Boolean) = launch { repo.setPrecheckDismissed(!show) }
     fun setSensitivity(s: Sensitivity) = launch { repo.setSensitivity(s.name) }
     fun setSound(enabled: Boolean) = launch { repo.setSoundEnabled(enabled) }
     fun setVibration(enabled: Boolean) = launch { repo.setVibrationEnabled(enabled) }

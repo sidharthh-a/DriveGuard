@@ -69,17 +69,19 @@ transmitted (no INTERNET permission). Answer "No" to collection.
   only shipped code that calls `ConnectivityManager` is DataTransport telemetry,
   whose call is wrapped by `SafeLoggingExecutor` (permission failure is logged
   and the event dropped, never a crash).
-- `android:allowBackup="false"`: no cloud backup or device-transfer copy of the
-  local session history/settings, which matches the policy's "uninstalling the
-  app removes all of this data".
-- `bundletool`/`keytool` shows the current AAB is **unsigned** — it must be
-  rebuilt with the production upload key before upload.
+- `android:allowBackup="false"` plus `res/xml/data_extraction_rules.xml`: no
+  cloud backup or device-transfer copy of the local session history/settings,
+  which matches the policy's "uninstalling the app removes all of this data".
+- The release AAB is signed when the four `DG_*` variables are present; a
+  signed build was verified locally (`keytool -printcert -jarfile` shows the
+  upload certificate, not the Android debug key). See `PUBLISHING.md`.
 
 ## Pre-submission checklist
 
-- [ ] Replace placeholder contact email in `PRIVACY_POLICY.md`; host it on a public URL and link in Play Console **and** the app (About/Privacy page links to in-app copy; add a remote-URL link too).
+- [ ] Replace the placeholder contact email in `PRIVACY_POLICY.md` and `privacy-policy.html`; host the HTML on a public HTTPS URL and paste that URL into Play Console (the in-app Privacy page carries the same policy copy).
 - [ ] Content rating questionnaire: mention "driver assistance, no user-generated content".
 - [ ] Target audience: adults (18+ recommended given driving context).
 - [ ] Upload `app-release.aab` signed with the **production** key.
-- [ ] Screenshots re-shot at final quality (see `STORE_LISTING.md` plan).
+- [x] Store graphics generated: 512 icon, 1024×500 feature graphic, 8 phone screenshots (`playstore/graphics/`).
+- [ ] Optional: re-shoot the driving screenshot on a device with a real camera preview.
 - [ ] Verify data-safety answers above still match (run a release build and audit network state — the app must remain offline-capable).

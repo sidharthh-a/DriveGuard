@@ -26,10 +26,12 @@ Thumbs.db
 
 # Local/tool caches
 .kotlin/
-.freebuff/
 
 tools/*.txt
 tools/ui.xml
 
 tools/gradle-dist/
 tools/cmdline-tools.zip
+
+# Release artifacts (signed bundles + upload key)
+dist/

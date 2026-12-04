@@ -34,7 +34,31 @@ accounts, no analytics and no ads.
   deletable.
 - **Polished UX** — onboarding, pre-drive checklist, glanceable driving screen,
   session summary, history, settings (sensitivity / alerts / appearance),
-  privacy page; full dark mode; TalkBack labels throughout.
+  privacy page; a GitHub-inspired light and dark theme in bundled Inter;
+  TalkBack labels throughout.
+
+## Design system
+
+The interface was rebuilt around a quiet, GitHub-style visual language:
+
+- **Palette** — neutral canvases (`#FFFFFF` / `#0D1117`), one hairline border,
+  a single blue accent (`#0969DA` / `#1F6FEB`) for actions, and green / amber /
+  red reserved for state (monitoring, caution, alert) so colour always means
+  something. Theme tokens live in `ui/theme/Color.kt` and adapt per mode via
+  the `ColorScheme.success` / `successContainer` / `attentionContainer`
+  extensions rather than reading the system setting, so the in-app appearance
+  override is exact.
+- **Type** — Inter (Regular / Medium / SemiBold / Bold) is bundled in
+  `res/font`, so rendering is identical offline and on devices without
+  Play Services. No downloadable fonts, no network.
+- **Surfaces** — one card style (surface, 1dp border, 12dp radius, no shadow),
+  one button geometry, one 56dp page header with a visible back control.
+- **Dark and light** — every screen uses Material 3 roles; status-bar and
+  navigation-bar icon appearance follows the selected mode, and the splash
+  screen has light and night variants.
+- **Icon** — a shield enclosing a watchful eye (blue shield, knocked-out pupil)
+  replaces the previous plain eye. Adaptive icon, themed monochrome variant,
+  and the same geometry in the splash mark and Play assets.
 
 ## Architecture
 
@@ -76,7 +100,7 @@ CameraX (front camera, YUV_420_888)
 | Layer | Choice |
 |---|---|
 | Language | Kotlin 2.2, Coroutines, StateFlow |
-| UI | Jetpack Compose + Material 3, Navigation-Compose, splash screen |
+| UI | Jetpack Compose + Material 3, bundled Inter, Navigation-Compose, splash screen |
 | Camera | CameraX 1.6 (Preview + ImageAnalysis, `STRATEGY_KEEP_ONLY_LATEST`) |
 | Face detection & eye state | ML Kit Face Detection 16.1 (bundled — fully offline) |
 | Persistence | Room 2.8 (session history), DataStore Preferences (settings) |
@@ -174,7 +198,7 @@ vibration still runs; the app never bypasses DND.
 
 | Suite | Location | Count | Result |
 |---|---|---|---|
-| Unit (JVM) | `app/src/test` | 52 | ✅ all pass |
+| Unit (JVM) | `app/src/test` | 64 | ✅ all pass |
 | Instrumented (device) | `app/src/androidTest` | 11 | ✅ all pass on emulator |
 
 Coverage includes: temporal thresholds, hysteresis boundaries, alert fire
@@ -183,7 +207,9 @@ suppression; sensitivity presets; agreement-aware eye combination; formatting;
 end-to-end synthetic frame flows (sustained closure →
 alert emission, intermittent closure → no alert, no-face → no alert, recovery
 flow) and launch/recreation smoke tests. `MonitoringViewModelLifecycleTest`
-(Robolectric) pins two session-lifecycle regressions: the alert player is
+(Robolectric) pins two session-lifecycle regressions, and
+`ScreenshotCaptureTest` renders every screen headlessly (Robolectric native
+graphics) — a rendering smoke test and the source of the store screenshots: the alert player is
 recreated for every session after `stop()` releases it, and a finished session
 is still persisted when the ViewModel is cleared immediately after `stop()`.
 
@@ -211,12 +237,16 @@ committed:
 | `DG_KEY_PASSWORD` | key password |
 
 ```bash
-export DG_STORE_FILE=/secure/path/release.keystore
+./scripts/create-upload-keystore.sh       # generates a 4096-bit key, prints the vars
+export DG_STORE_FILE="$HOME/keys/driveguard-upload.jks"
 export DG_STORE_PASSWORD=…  export DG_KEY_ALIAS=…  export DG_KEY_PASSWORD=…
 ./gradlew :app:bundleRelease   # → app/build/outputs/bundle/release/app-release.aab
+keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab
 ```
 
-Without these variables the release build produces unsigned artifacts.
+Without a complete set of these variables the release build produces unsigned
+artifacts; a partial set logs exactly which variable is missing instead of
+failing inside AGP.
 For local smoke-testing you may point `DG_STORE_FILE` at the debug keystore
 (`~/.android/debug.keystore`, password `android`, alias `androiddebugkey`) —
 **never upload debug-signed builds to Play**.
@@ -232,12 +262,13 @@ Gate status for the current tree (JDK 17, Android SDK 37):
 
 | Gate | Command | Result |
 |---|---|---|
-| JVM unit tests | `./gradlew :app:testDebugUnitTest` | 52 tests pass |
+| JVM unit tests | `./gradlew :app:testDebugUnitTest` | 64 tests pass (incl. 12 screen renders) |
 | Android Lint (release) | `./gradlew :app:lintRelease` | 0 errors |
 | R8 + resource shrinking | `./gradlew :app:assembleRelease` | succeeds |
 | Release bundle | `./gradlew :app:bundleRelease` | `app/build/outputs/bundle/release/app-release.aab` |
 | 16 KB page alignment | `zipalign -c -P 16 -v 4 <apk>` + `./scripts/check-release-permissions.sh` (libraries in the AAB) | pass (APK and AAB) |
 | No network permission | `./scripts/check-release-permissions.sh` | pass (manifest, APK and AAB) |
+| Signed bundle | `DG_*` variables + `:app:bundleRelease` | signed; certificate verified with `keytool` |
 
 Release artifacts ship `arm64-v8a` and `armeabi-v7a` only, the ABIs every phone
 uses, to keep the bundle small; debug builds keep every ABI so x86_64 emulators
@@ -260,19 +291,29 @@ libraries are legitimately aligned to 0x1000.
 
 Remaining owner actions before upload:
 
-- a production upload keystore and the four `DG_*` variables (release builds are
-  otherwise unsigned — verify with `keytool -printcert -jarfile app-release.aab`);
-- a real contact email and a publicly hosted privacy-policy URL (the policy in
-  `playstore/PRIVACY_POLICY.md` still contains a placeholder);
-- a real-device validation pass — the instrumented suite needs a device or
-  emulator, which none of the checks above cover.
+- generate and back up the production upload keystore
+  (`scripts/create-upload-keystore.sh`) and keep the `DG_*` variables in a
+  secret store — signing was verified with a locally generated key, but that
+  key is not yours to upload;
+- replace the contact placeholder in the privacy policy and host
+  `playstore/privacy-policy.html` on a public HTTPS URL;
+- install the signed APK on a real phone for a camera/alert/PiP pass — the
+  instrumented suite needs a device, which this environment does not have.
 
 ## Play Store preparation
 
-- Primary artifact: **AAB** (`app-release.aab`).
-- Store listing drafts, data-safety checklist, permission justifications and
-  screenshot plan: [`playstore/`](playstore/).
-- Privacy policy template: [`playstore/PRIVACY_POLICY.md`](playstore/PRIVACY_POLICY.md).
+- Primary artifact: **signed AAB** (`app-release.aab`).
+- Publishing walkthrough: [`playstore/PUBLISHING.md`](playstore/PUBLISHING.md).
+- Store listing, data-safety answers and permission justifications:
+  [`playstore/`](playstore/).
+- Ready-to-upload graphics — 512×512 icon, 1024×500 feature graphic and eight
+  1080×1920 phone screenshots: [`playstore/graphics/`](playstore/graphics/).
+- Privacy policy source and publishable HTML:
+  [`playstore/PRIVACY_POLICY.md`](playstore/PRIVACY_POLICY.md),
+  [`playstore/privacy-policy.html`](playstore/privacy-policy.html).
+- Launcher icon: adaptive shield-eye icon in `res/mipmap-anydpi-v26/` with a
+  themed monochrome variant; matching splash mark in `ic_splash_logo.xml`
+  (light and night).
 
 ## Limitations
 
@@ -287,17 +328,31 @@ Remaining owner actions before upload:
 
 ## Screenshots
 
-| Onboarding | Home | Pre-check |
-|---|---|---|
-| ![Onboarding](tools/01_onboarding.png) | ![Home](tools/02_home.png) | ![Pre-check](tools/03_precheck.png) |
+Every screen is rendered from the shipped Compose UI at 1080×1920 by
+`ScreenshotCaptureTest` (Robolectric native graphics, no emulator). The driving
+screen's camera area is a neutral gradient — a headless render has no camera and
+no simulated face is drawn. The eight Play-ready shots are in
+`playstore/graphics/phoneScreenshots/`; the full set, including the alert state
+and dark settings, is in `tools/`.
 
-| Driving (live) | Summary | Home (after session) |
+| Home | Home (dark) | Onboarding |
 |---|---|---|
-| ![Driving](tools/04_driving.png) | ![Summary](tools/05_summary.png) | ![Home after](tools/06_home_after.png) |
+| ![Home](tools/02-home.png) | ![Home dark](tools/03-home-dark.png) | ![Onboarding](tools/01-onboarding.png) |
 
-*Screenshots captured from the release build running on an API 36.1 emulator.*
+| Pre-check | Driving (live) | Driving (alert) |
+|---|---|---|
+| ![Pre-check](tools/04-precheck.png) | ![Driving](tools/05-driving.png) | ![Driving alert](tools/06-driving-alert.png) |
+
+| Summary | History | Settings |
+|---|---|---|
+| ![Summary](tools/07-summary.png) | ![History](tools/08-history.png) | ![Settings](tools/09-settings.png) |
 
 ## License
 
 Project source is provided for portfolio/educational use; see
 [`LICENSE`](LICENSE).
+
+## Licenses
+
+- Inter typeface: SIL Open Font License 1.1 — full text shipped in
+  `app/src/main/res/raw/inter_ofl.txt` and `tools/fonts/OFL.txt`.

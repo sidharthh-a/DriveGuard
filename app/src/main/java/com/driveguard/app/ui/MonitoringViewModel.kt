@@ -3,22 +3,29 @@ package com.driveguard.app.ui
 import android.app.Application
 import android.content.Context
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.viewModelScope
+import com.driveguard.app.DriveGuardApplication
 import com.driveguard.app.alerts.AlertEngine
 import com.driveguard.app.alerts.AlertEvent
 import com.driveguard.app.alerts.AlertPlayer
 import com.driveguard.app.camera.DrowsinessFrameAnalyzer
 import com.driveguard.app.camera.FrameResult
+import com.driveguard.app.data.AppDatabase
+import com.driveguard.app.data.SessionRecorder
+import com.driveguard.app.data.SettingsRepository
 import com.driveguard.app.detection.DrowsinessConfig
 import com.driveguard.app.detection.DrowsinessDetector
 import com.driveguard.app.detection.FaceTrackStatus
+import com.driveguard.app.detection.FrameVerdict
 import com.driveguard.app.detection.Observation
 import com.driveguard.app.detection.DetectionTuning
 import com.driveguard.app.detection.Sensitivity
@@ -33,7 +40,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Orchestrates a monitoring session:
@@ -53,13 +59,13 @@ class MonitoringViewModel(app: Application) : AndroidViewModel(app) {
     private var alertPlayer: AlertPlayer? = null
 
     /** Test-only window onto the player lifetime (see MonitoringViewModelLifecycleTest). */
-    @androidx.annotation.VisibleForTesting
+    @VisibleForTesting
     internal val activeAlertPlayer: AlertPlayer?
         get() = alertPlayer
-    private var analysisExecutor = Executors.newSingleThreadExecutor()
+    private val analysisExecutor = Executors.newSingleThreadExecutor()
     private var cameraProvider: ProcessCameraProvider? = null
 
-    private val recorder = com.driveguard.app.data.SessionRecorder()
+    private val recorder = SessionRecorder()
     private var sessionStartMs = 0L
     @Volatile private var stopping = false
 
@@ -74,7 +80,6 @@ class MonitoringViewModel(app: Application) : AndroidViewModel(app) {
 
     /** True while an alert's sound/vibration is still going. */
     @Volatile private var alarmSounding = false
-    private val lastInferenceMs = AtomicLong(0)
 
     /**
      * Loads settings and reports readiness. There is no bundled model to load
@@ -82,18 +87,23 @@ class MonitoringViewModel(app: Application) : AndroidViewModel(app) {
      * only the user's settings have to be read.
      */
     fun prepare(onModelReady: (Boolean) -> Unit) {
-        onModelReady(true)
+        // Read settings *before* reporting readiness. Calling back first let
+        // the session start with the default sensitivity whenever the
+        // DataStore read was slower than the first frame.
         viewModelScope.launch {
-            val s = com.driveguard.app.data.SettingsRepository(context).settings.first()
-            soundEnabled = s.soundEnabled
-            vibrationEnabled = s.vibrationEnabled
-            val sens = Sensitivity.fromName(s.sensitivityName)
-            detector.config = sens.toConfig(DrowsinessConfig())
+            runCatching {
+                val s = SettingsRepository(context).settings.first()
+                soundEnabled = s.soundEnabled
+                vibrationEnabled = s.vibrationEnabled
+                val sens = Sensitivity.fromName(s.sensitivityName)
+                detector.config = sens.toConfig(DrowsinessConfig())
+            }.onFailure { Log.w(TAG, "settings unavailable; using defaults", it) }
+            onModelReady(true)
         }
     }
 
     /** Binds the camera and starts a session. */
-    fun start(lifecycleOwner: LifecycleOwner, previewView: androidx.camera.view.PreviewView) {
+    fun start(lifecycleOwner: LifecycleOwner, previewView: PreviewView) {
         if (sessionStartMs != 0L) return
         // [stop] releases the player, so a subsequent session must create a
         // fresh one; otherwise sound and vibration would be silently dead.
@@ -137,7 +147,6 @@ class MonitoringViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "camera binding failed", e)
-                _uiState.value = _uiState.value.copy(modelError = true)
             }
         }, ContextCompat.getMainExecutor(context))
 
@@ -208,15 +217,15 @@ class MonitoringViewModel(app: Application) : AndroidViewModel(app) {
                     faceState = FaceState.FACE_OK,
                     eyeStateLabel = if (observation == Observation.EYES_CLOSED)
                         "Eyes closed" else "Eyes open",
+                    // Drives the small per-frame timing readout on the driving
+                    // screen.
+                    lastAnalysisMs = analyzer?.lastAnalysisMs ?: 0L,
                 )
             }
 
             FrameResult.NoFace -> {
                 recorder.onFaceLostStart(now)
-                detector.update(
-                    com.driveguard.app.detection.FrameVerdict(hasFace = false, pClosed = 0f),
-                    now,
-                )
+                detector.update(FrameVerdict(hasFace = false, pClosed = 0f), now)
                 detector.tick(now)
                 // Grace-aware UI mapping: a momentary gap shows "temporarily
                 // lost" (warning), a real departure shows "not detected".
@@ -228,10 +237,9 @@ class MonitoringViewModel(app: Application) : AndroidViewModel(app) {
                 _uiState.value = _uiState.value.copy(faceState = faceState)
             }
 
-            FrameResult.ClassifierFailed -> {
-                recorder.onClassifierFailure()
-                _uiState.value = _uiState.value.copy(modelError = true)
-            }
+            // Recorded for the session summary; the user still sees the live
+            // preview, so there is nothing to interrupt them with.
+            FrameResult.ClassifierFailed -> recorder.onClassifierFailure()
 
             FrameResult.FrameUnsupported -> {
                 // Not a model problem — the frame format is unusable. Keep the
@@ -268,9 +276,9 @@ class MonitoringViewModel(app: Application) : AndroidViewModel(app) {
         sessionStartMs = 0L
         // Application-scoped, not viewModelScope: clearing the ViewModel must
         // not discard a session the user just finished.
-        val app = getApplication<com.driveguard.app.DriveGuardApplication>()
+        val app = getApplication<DriveGuardApplication>()
         app.applicationScope.launch {
-            val dao = com.driveguard.app.data.AppDatabase.get(context).sessionDao()
+            val dao = AppDatabase.get(context).sessionDao()
             val id = dao.insert(entity)
             _sessionFinished.value = id
         }
@@ -281,7 +289,6 @@ class MonitoringViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
-        super.onCleared()
         // Session persistence (if any) already handled by stop(); just free
         // hardware resources.
         analysisExecutor.shutdown()
