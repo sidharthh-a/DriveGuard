@@ -101,7 +101,7 @@ version is released, and the effective date above will change.
 ## Contact
 
 Questions about this policy or the app's data handling:
-**[your contact email here]**
+**sidharth.a3721@gmail.com**
 
 ---
 
