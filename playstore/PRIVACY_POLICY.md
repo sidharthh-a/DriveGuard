@@ -65,4 +65,4 @@ policy and the Play Store data-safety form will be updated before release.
 
 ## Contact
 
-Questions about this policy: [your contact email here].
+Questions about this policy: sidharth.a3721@gmail.com
