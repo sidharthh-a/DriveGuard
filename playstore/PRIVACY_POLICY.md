@@ -2,7 +2,7 @@
 
 **Effective date:** 3 December 2026
 **App:** DriveGuard (`com.driveguard.app`)
-**Developer contact:** [your contact email here]
+**Developer contact:** sidharth.a3721@gmail.com
 
 DriveGuard is an offline driver-assistance app that watches for sustained eye
 closure through the phone's front camera and raises alerts. This policy
@@ -116,4 +116,4 @@ options:
   `https://<user>.github.io/<repo>/privacy-policy.html`.
 - **Any static host:** upload the single HTML file.
 
-Replace `[your contact email here]` in both files before publishing.
+Keep the contact email in both files in sync when it changes.
