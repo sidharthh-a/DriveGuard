@@ -11,9 +11,9 @@ accounts, no analytics and no ads.
 > driver-monitoring systems. It can miss events or raise false alerts. No
 > accuracy claim is made for the eye-state signal.
 
-Website: the static site in [`website/`](website/) is deployed to GitHub Pages
-and offers the APK download, version, SHA-256 checksum, install steps, privacy
-summary and safety disclaimer.
+Website: the static site in [`website/`](website/) is deployed to GitHub Pages at
+https://sidharthh-a.github.io/DriveGuard/ and offers the APK download, version,
+SHA-256 checksum, install steps, privacy summary and safety disclaimer.
 
 ---
 
@@ -292,10 +292,13 @@ then:
 1. **Fails immediately if any signing secret is missing.**
 2. Decodes the keystore, runs unit tests and lint.
 3. Builds a **signed** release APK with `DG_*` environment variables.
-4. Verifies the signature with `apksigner` (rejects the debug key) and runs
-   `scripts/check-release-permissions.sh` against the APK — the no-network
-   gate still applies; the app never adds `INTERNET` or update checks.
-5. Renames the APK to `DriveGuard.apk`, computes `DriveGuard.apk.sha256`, and
+4. Verifies the signature with `apksigner` (rejects the debug key), pins the
+   APK signer certificate SHA-256 fingerprint, and runs
+   `scripts/check-release-permissions.sh` against the APK — the no-network gate
+   still applies; the app never adds `INTERNET` or update checks.
+5. Checks that the pushed tag matches `versionName` in `app/build.gradle.kts`
+   and that `versionCode` is greater than the highest existing `v*` tag.
+6. Renames the APK to `DriveGuard.apk`, computes `DriveGuard.apk.sha256`, and
    attaches both to a GitHub Release.
 
 Add these **repository secrets** (Settings → Secrets and variables → Actions):
