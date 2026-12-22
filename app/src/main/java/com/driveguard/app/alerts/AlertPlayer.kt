@@ -22,7 +22,7 @@ import android.util.Log
  *  - In silent mode the alarm is suppressed by the platform (ALARM stream is
  *    muted); vibration still runs if enabled. We do NOT bypass DND — waking a
  *    drowsy driver is desirable but bypassing DND without user opt-in is not
- *    appropriate for a Play-published app. This is documented in Settings.
+ *    appropriate for a driver-assistance app. This is documented in Settings.
  */
 class AlertPlayer(
     private val context: Context,

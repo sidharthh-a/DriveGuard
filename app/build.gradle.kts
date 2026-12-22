@@ -22,7 +22,8 @@ android {
     // Signing is injected from environment variables; never commit keystores.
     // For local release testing, DG_STORE_FILE may point at the debug keystore
     // (~/.android/debug.keystore, password "android", alias "androiddebugkey").
-    // Play Store uploads must be signed with a real, securely stored key.
+    // Published APKs must be signed with a real, securely stored key; the
+    // release workflow fails if the signing secrets are missing.
     signingConfigs {
         create("release") {
             val storeFilePath = System.getenv("DG_STORE_FILE")
@@ -71,7 +72,7 @@ android {
                 "proguard-rules.pro",
             )
             // Sign only when credentials are provided; otherwise the artifact
-            // is left unsigned for later apksigner/bundletool use.
+            // is left unsigned for later apksigner use.
             if (System.getenv("DG_STORE_FILE") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }

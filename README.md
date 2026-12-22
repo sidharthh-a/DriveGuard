@@ -11,6 +11,10 @@ accounts, no analytics and no ads.
 > driver-monitoring systems. It can miss events or raise false alerts. No
 > accuracy claim is made for the eye-state signal.
 
+Website: the static site in [`website/`](website/) is deployed to GitHub Pages
+and offers the APK download, version, SHA-256 checksum, install steps, privacy
+summary and safety disclaimer.
+
 ---
 
 ## Features
@@ -25,7 +29,8 @@ accounts, no analytics and no ads.
 - **Face-aware pipeline** — ML Kit face detection gates the eye-state signal;
   analyzer-level tracking bridges brief detection gaps, a 2 s grace window
   freezes evidence across short occlusions, and the UI distinguishes
-  *Face detected / Temporarily lost / Not detected*.
+  *Eyes open* or *Eyes closed*, *Face temporarily lost*, *Face not detected*
+  or *Move phone closer*.
 - **Picture-in-picture** — Back or Home while monitoring shrinks the session
   into a floating mini window (9:16, status + timer, stop remote action);
   detection keeps running and tapping the window returns to full screen.
@@ -34,31 +39,37 @@ accounts, no analytics and no ads.
   deletable.
 - **Polished UX** — onboarding, pre-drive checklist, glanceable driving screen,
   session summary, history, settings (sensitivity / alerts / appearance),
-  privacy page; a GitHub-inspired light and dark theme in bundled Inter;
+  privacy page; a dark-first theme with a light option in bundled Inter;
   TalkBack labels throughout.
 
 ## Design system
 
-The interface was rebuilt around a quiet, GitHub-style visual language:
-
-- **Palette** — neutral canvases (`#FFFFFF` / `#0D1117`), one hairline border,
-  a single blue accent (`#0969DA` / `#1F6FEB`) for actions, and green / amber /
-  red reserved for state (monitoring, caution, alert) so colour always means
-  something. Theme tokens live in `ui/theme/Color.kt` and adapt per mode via
-  the `ColorScheme.success` / `successContainer` / `attentionContainer`
-  extensions rather than reading the system setting, so the in-app appearance
-  override is exact.
+- **Palette** — dark is the default: canvas `#0F141B`, surface `#171E27`,
+  raised `#1F2833`, hairline border `#2C3744`, text `#E6EDF3`, muted text
+  `#9AA8B7`. One soft-teal accent (`#7FB7BE`) is used for actions and links;
+  soft mint `#8FCB9B`, gold `#E8C47C` and coral `#E88388` are reserved for
+  state (monitoring / caution / alert) so colour always means something. Light
+  mode is a selectable option. Theme tokens live in `ui/theme/Color.kt` and
+  adapt per mode via the `ColorScheme.success` / `successContainer` /
+  `attentionContainer` extensions rather than reading the system setting, so
+  the in-app appearance override is exact.
+- **Alerts stay loud** — calm styling never weakens alerts. The driving
+  overlay switches to a bold, high-contrast alert surface with the current
+  level's message (`AlertEngine.AlertLevel`); Level 3 is the largest and
+  strongest, with a thicker border and a solid alert container in both the
+  full-screen and picture-in-picture layouts.
 - **Type** — Inter (Regular / Medium / SemiBold / Bold) is bundled in
   `res/font`, so rendering is identical offline and on devices without
   Play Services. No downloadable fonts, no network.
-- **Surfaces** — one card style (surface, 1dp border, 12dp radius, no shadow),
-  one button geometry, one 56dp page header with a visible back control.
-- **Dark and light** — every screen uses Material 3 roles; status-bar and
-  navigation-bar icon appearance follows the selected mode, and the splash
-  screen has light and night variants.
-- **Icon** — a shield enclosing a watchful eye (blue shield, knocked-out pupil)
-  replaces the previous plain eye. Adaptive icon, themed monochrome variant,
-  and the same geometry in the splash mark and Play assets.
+- **Surfaces** — one card style (surface, 1dp border, 18dp radius, no shadow),
+  one button geometry, one 60dp page header with a visible back control, and
+  softened spacing throughout.
+- **Dark and light** — dark is the default (`AppearanceMode.DARK`); System and
+  Light remain options. Status-bar and navigation-bar icon appearance follows
+  the selected mode, and the splash screen has light and night variants.
+- **Icon** — a clean shield enclosing a watchful eye in soft teal `#7FB7BE`.
+  Adaptive icon, themed monochrome variant, light/night splash marks, in-app
+  mark, status icon and the website favicon all share the same geometry.
 
 ## Architecture
 
@@ -168,7 +179,7 @@ vibration still runs; the app never bypasses DND.
   `com.google.android.datatransport:transport-backend-cct`; both are stripped
   with `tools:node="remove"` because the face model is bundled and nothing in
   the app requests the network. No cloud inference, no uploads, no analytics,
-  no ads, no login.
+  no ads, no login, and no in-app update checks.
 - Removing those permissions is safe for face detection: the bundled models
   (`assets/models_bundled/blazeface.tfl`, `fssd_*`, `contours.tfl`) are inside
   the APK, so nothing is downloaded at runtime. The only shipped code that
@@ -180,7 +191,8 @@ vibration still runs; the app never bypasses DND.
   [googlesamples/mlkit#1076](https://github.com/googlesamples/mlkit/issues/1076).
 - Camera frames exist only in process memory; nothing is written to disk.
 - Stored data is limited to session metrics; users can delete individual
-  sessions or clear all history. See the in-app Privacy page.
+  sessions or clear all history. See the in-app Privacy page and the website
+  privacy section.
 
 ## Performance methodology
 
@@ -198,7 +210,7 @@ vibration still runs; the app never bypasses DND.
 
 | Suite | Location | Count | Result |
 |---|---|---|---|
-| Unit (JVM) | `app/src/test` | 64 | ✅ all pass |
+| Unit (JVM) | `app/src/test` | 65 | ✅ all pass |
 | Instrumented (device) | `app/src/androidTest` | 11 | ✅ all pass on emulator |
 
 Coverage includes: temporal thresholds, hysteresis boundaries, alert fire
@@ -209,25 +221,48 @@ alert emission, intermittent closure → no alert, no-face → no alert, recover
 flow) and launch/recreation smoke tests. `MonitoringViewModelLifecycleTest`
 (Robolectric) pins two session-lifecycle regressions, and
 `ScreenshotCaptureTest` renders every screen headlessly (Robolectric native
-graphics) — a rendering smoke test and the source of the store screenshots: the alert player is
-recreated for every session after `stop()` releases it, and a finished session
-is still persisted when the ViewModel is cleared immediately after `stop()`.
+graphics) — a rendering smoke test and the source of the website screenshots:
+the alert player is recreated for every session after `stop()` releases it, and
+a finished session is still persisted when the ViewModel is cleared immediately
+after `stop()`.
 
 ## Build instructions
 
 ```bash
-# requirements: JDK 17+, Android SDK (compileSdk 37 / android-37), platform 36 emulator for tests
+# requirements: JDK 17+, Android SDK (compileSdk 37 / android-37.0),
+# platform 36 emulator for instrumented tests
 ./gradlew :app:assembleDebug            # debug APK
-./gradlew :app:testDebugUnitTest        # JVM unit tests
+./gradlew :app:testDebugUnitTest        # JVM unit tests (also writes screenshots)
 ./gradlew :app:lintDebug                # Android Lint (0 errors)
-./gradlew :app:assembleRelease :app:bundleRelease   # release APK + AAB (see signing)
+./gradlew :app:assembleRelease          # release APK (signed when DG_* vars are set)
 ./gradlew :app:connectedDebugAndroidTest  # instrumented tests (device/emulator required)
+```
+
+Regenerate screenshots:
+
+```bash
+./gradlew :app:testDebugUnitTest --tests '*ScreenshotCaptureTest'
+# outputs in app/build/screenshots/; copy the eight chosen shots to website/screenshots/:
+#   03-home-dark.png   → home-dark.png
+#   01-onboarding.png  → onboarding.png
+#   04-precheck.png    → precheck.png
+#   05-driving.png     → driving.png
+#   06-driving-alert.png → driving-alert.png
+#   07-summary.png     → summary.png
+#   08-history.png     → history.png
+#   10-settings-dark.png → settings-dark.png
+```
+
+Regenerate website icons/favicons (requires Pillow):
+
+```bash
+python3 tools/generate_brand_assets.py
 ```
 
 ## Release & signing instructions
 
-Signing credentials are read **only** from environment variables and are never
-committed:
+Signing credentials are read **only** from environment variables (local) or
+GitHub Secrets (CI) and are never committed:
 
 | Variable | Meaning |
 |---|---|
@@ -237,83 +272,80 @@ committed:
 | `DG_KEY_PASSWORD` | key password |
 
 ```bash
-./scripts/create-upload-keystore.sh       # generates a 4096-bit key, prints the vars
-export DG_STORE_FILE="$HOME/keys/driveguard-upload.jks"
+./scripts/create-release-keystore.sh      # generates a 4096-bit key, prints the vars + secrets
+export DG_STORE_FILE="$HOME/keys/driveguard-release.jks"
 export DG_STORE_PASSWORD=…  export DG_KEY_ALIAS=…  export DG_KEY_PASSWORD=…
-./gradlew :app:bundleRelease   # → app/build/outputs/bundle/release/app-release.aab
-keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab
+./gradlew :app:assembleRelease            # → app/build/outputs/apk/release/app-release.apk
+$ANDROID_HOME/build-tools/37.0.0/apksigner verify --print-certs \
+  app/build/outputs/apk/release/app-release.apk
 ```
 
-Without a complete set of these variables the release build produces unsigned
-artifacts; a partial set logs exactly which variable is missing instead of
-failing inside AGP.
-For local smoke-testing you may point `DG_STORE_FILE` at the debug keystore
-(`~/.android/debug.keystore`, password `android`, alias `androiddebugkey`) —
-**never upload debug-signed builds to Play**.
+Without a complete set of these variables the local release build produces an
+unsigned artifact; a partial set logs exactly which variable is missing instead
+of failing inside AGP.
+
+### Releasing via GitHub Actions
+
+Push a version tag (for example `v1.0.0`). `.github/workflows/release.yml`
+then:
+
+1. **Fails immediately if any signing secret is missing.**
+2. Decodes the keystore, runs unit tests and lint.
+3. Builds a **signed** release APK with `DG_*` environment variables.
+4. Verifies the signature with `apksigner` (rejects the debug key) and runs
+   `scripts/check-release-permissions.sh` against the APK — the no-network
+   gate still applies; the app never adds `INTERNET` or update checks.
+5. Renames the APK to `DriveGuard.apk`, computes `DriveGuard.apk.sha256`, and
+   attaches both to a GitHub Release.
+
+Add these **repository secrets** (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+|---|---|
+| `DG_KEYSTORE_BASE64` | base64 of the keystore file: `base64 -w0 driveguard-release.jks` (macOS: `base64 -i driveguard-release.jks \| tr -d '\n'`) |
+| `DG_STORE_PASSWORD` | keystore password |
+| `DG_KEY_ALIAS` | key alias (default `driveguard-release`) |
+| `DG_KEY_PASSWORD` | key password |
+
+Keep the keystore file and passwords backed up. Losing the key means new
+releases cannot update an existing install. Never commit the keystore:
+`.gitignore` excludes `*.jks`, `*.keystore` and `keystore.properties`.
 
 ### R8 / shrinking notes
 
 `proguard-rules.pro` disables renaming of ML Kit's internals (its Dagger graph
 resolves reflectively at startup; renaming breaks `MlKitInitProvider`).
 
-## Release readiness
+## CI and website
 
-Gate status for the current tree (JDK 17, Android SDK 37):
+- `.github/workflows/android.yml` runs unit tests, lint, the unsigned release
+  build and the release gate on every push to `main` and pull request.
+- `.github/workflows/release.yml` builds and publishes the signed APK on
+  version tags.
+- `.github/workflows/pages.yml` deploys `website/` to GitHub Pages on pushes to
+  `main` that touch the site, on manual dispatch, and when a release is
+  published. At deploy time it fills in the app version from
+  `app/build.gradle.kts` and the SHA-256 of the latest release's
+  `DriveGuard.apk.sha256` asset. Enable Pages in the repository settings with
+  **Source: GitHub Actions**.
 
-| Gate | Command | Result |
-|---|---|---|
-| JVM unit tests | `./gradlew :app:testDebugUnitTest` | 64 tests pass (incl. 12 screen renders) |
-| Android Lint (release) | `./gradlew :app:lintRelease` | 0 errors |
-| R8 + resource shrinking | `./gradlew :app:assembleRelease` | succeeds |
-| Release bundle | `./gradlew :app:bundleRelease` | `app/build/outputs/bundle/release/app-release.aab` |
-| 16 KB page alignment | `zipalign -c -P 16 -v 4 <apk>` + `./scripts/check-release-permissions.sh` (libraries in the AAB) | pass (APK and AAB) |
-| No network permission | `./scripts/check-release-permissions.sh` | pass (manifest, APK and AAB) |
-| Signed bundle | `DG_*` variables + `:app:bundleRelease` | signed; certificate verified with `keytool` |
+The release gate (`scripts/check-release-permissions.sh`) reads the merged
+release manifest and the built release APK, plus the release AAB when one is
+present. It fails if `INTERNET` or `ACCESS_NETWORK_STATE` reappears in any of
+them, and checks that every 64-bit native library in the APK (and any AAB) has
+`PT_LOAD` segments aligned to at least 16384 bytes (16 KB pages). 32-bit
+libraries are printed for review but not failed. CI builds only the APK; the
+AAB is no longer built because nothing publishes it.
 
-Release artifacts ship `arm64-v8a` and `armeabi-v7a` only, the ABIs every phone
-uses, to keep the bundle small; debug builds keep every ABI so x86_64 emulators
-still install.
+Release artifacts ship `arm64-v8a` and `armeabi-v7a` only; debug builds keep
+every ABI so x86_64 emulators still install.
 
-`.github/workflows/android.yml` runs the unit tests, lint, the unsigned release
-build and the release gate on every push and pull request. The gate
-(`scripts/check-release-permissions.sh`) reads the merged release manifest, the
-built release APK and the release AAB (the artifact uploaded to Play), fails if
-`INTERNET` or `ACCESS_NETWORK_STATE` reappears in any of them, and prints the
-permission list the APK actually ships — so a dependency bump cannot silently
-break the no-network promise.
+## Remaining owner actions
 
-The same gate parses the ELF program headers of every native library inside the
-release AAB and fails if a 64-bit library has a `PT_LOAD` segment aligned below
-16384 bytes: Play builds the 16 KB-page variant from the AAB, so an unaligned
-library there is just as fatal as one in the APK. 32-bit libraries are printed
-for review but not failed — 32-bit devices use 4 KB pages, and 32-bit native
-libraries are legitimately aligned to 0x1000.
-
-Remaining owner actions before upload:
-
-- generate and back up the production upload keystore
-  (`scripts/create-upload-keystore.sh`) and keep the `DG_*` variables in a
-  secret store — signing was verified with a locally generated key, but that
-  key is not yours to upload;
-- replace the contact placeholder in the privacy policy and host
-  `playstore/privacy-policy.html` on a public HTTPS URL;
+- generate and back up the production release keystore
+  (`scripts/create-release-keystore.sh`) and add the four secrets above;
 - install the signed APK on a real phone for a camera/alert/PiP pass — the
   instrumented suite needs a device, which this environment does not have.
-
-## Play Store preparation
-
-- Primary artifact: **signed AAB** (`app-release.aab`).
-- Publishing walkthrough: [`playstore/PUBLISHING.md`](playstore/PUBLISHING.md).
-- Store listing, data-safety answers and permission justifications:
-  [`playstore/`](playstore/).
-- Ready-to-upload graphics — 512×512 icon, 1024×500 feature graphic and eight
-  1080×1920 phone screenshots: [`playstore/graphics/`](playstore/graphics/).
-- Privacy policy source and publishable HTML:
-  [`playstore/PRIVACY_POLICY.md`](playstore/PRIVACY_POLICY.md),
-  [`playstore/privacy-policy.html`](playstore/privacy-policy.html).
-- Launcher icon: adaptive shield-eye icon in `res/mipmap-anydpi-v26/` with a
-  themed monochrome variant; matching splash mark in `ic_splash_logo.xml`
-  (light and night).
 
 ## Limitations
 
@@ -331,21 +363,20 @@ Remaining owner actions before upload:
 Every screen is rendered from the shipped Compose UI at 1080×1920 by
 `ScreenshotCaptureTest` (Robolectric native graphics, no emulator). The driving
 screen's camera area is a neutral gradient — a headless render has no camera and
-no simulated face is drawn. The eight Play-ready shots are in
-`playstore/graphics/phoneScreenshots/`; the full set, including the alert state
-and dark settings, is in `tools/`.
+no simulated face is drawn. The website set is in `website/screenshots/`; the
+full set is in `tools/`.
 
-| Home | Home (dark) | Onboarding |
+| Home (dark) | Home (light) | Onboarding |
 |---|---|---|
-| ![Home](tools/02-home.png) | ![Home dark](tools/03-home-dark.png) | ![Onboarding](tools/01-onboarding.png) |
+| ![Home dark](tools/03-home-dark.png) | ![Home light](tools/02-home.png) | ![Onboarding](tools/01-onboarding.png) |
 
 | Pre-check | Driving (live) | Driving (alert) |
 |---|---|---|
 | ![Pre-check](tools/04-precheck.png) | ![Driving](tools/05-driving.png) | ![Driving alert](tools/06-driving-alert.png) |
 
-| Summary | History | Settings |
+| Summary | History | Settings (dark) |
 |---|---|---|
-| ![Summary](tools/07-summary.png) | ![History](tools/08-history.png) | ![Settings](tools/09-settings.png) |
+| ![Summary](tools/07-summary.png) | ![History](tools/08-history.png) | ![Settings dark](tools/10-settings-dark.png) |
 
 ## License
 

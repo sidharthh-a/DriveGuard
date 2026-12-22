@@ -1,40 +1,32 @@
 #!/usr/bin/env python3
-"""Render DriveGuard's Play Store graphics from the same shield-eye geometry
-used by res/drawable/ic_launcher_foreground.xml.
+"""Render DriveGuard's website brand assets from the same shield-eye geometry
+used by res/drawable/ic_launcher_foreground.xml and website/favicon.svg.
 
-Outputs (1024x500 feature graphic, 512x512 icon, 432x432 adaptive preview):
-  playstore/graphics/icon-512.png
-  playstore/graphics/adaptive-icon-preview.png
-  playstore/graphics/feature-graphic-1024x500.png
+Outputs:
+  website/assets/apple-touch-icon.png
+  website/assets/favicon-32.png
+  website/assets/favicon-16.png
+  website/favicon.ico
 
-Requires Pillow and the Inter TTFs in tools/fonts (Inter is OFL licensed).
+Requires Pillow. (website/favicon.svg is hand-written and needs no build.)
 """
 from __future__ import annotations
 
-import math
 import os
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "playstore", "graphics")
-FONT_DIR = os.path.join(ROOT, "tools", "fonts")
+OUT = os.path.join(ROOT, "website", "assets")
 
-# GitHub-dark palette, mirroring app/src/main/java/com/driveguard/app/ui/theme/Color.kt.
-INK = (13, 17, 23)
-INK_RAISED = (21, 27, 35)
-BORDER = (61, 68, 77)
-BLUE = (68, 147, 248)
-# The tile bevel is deliberately a shade darker than the card border.
-TILE_EDGE = (48, 54, 61)
-GREEN = (63, 185, 80)
-TEXT = (240, 246, 252)
-MUTED = (145, 154, 161)
-PILL_TEXT = (201, 209, 217)
+# Dark-first palette, mirroring app/src/main/java/com/driveguard/app/ui/theme/Color.kt.
+CANVAS = (15, 20, 27)        # #0F141B
+RAISED = (31, 40, 51)        # #1F2833
+TEAL = (127, 183, 190)       # #7FB7BE
 
 SS = 4  # supersampling factor
 
 
-def cubic(p0, p1, p2, p3, steps=48):
+def cubic(p0, p1, p2, p3, steps=64):
     pts = []
     for i in range(steps + 1):
         t = i / steps
@@ -46,42 +38,41 @@ def cubic(p0, p1, p2, p3, steps=48):
 
 
 def shield_path():
-    pts = [(54, 26), (76, 34), (76, 55)]
-    pts += cubic((76, 55), (76, 68), (68, 77), (54, 82))
-    pts += cubic((54, 82), (40, 77), (32, 68), (32, 55))
-    pts += [(32, 34)]
+    pts = [(54, 25), (77, 33.5), (77, 55)]
+    pts += cubic((77, 55), (77, 68.5), (68.5, 78), (54, 83))
+    pts += cubic((54, 83), (39.5, 78), (31, 68.5), (31, 55))
+    pts += [(31, 33.5)]
     return pts
 
 
 def eye_path():
-    pts = cubic((42.5, 55), (46, 49.8), (62, 49.8), (65.5, 55))
-    pts += cubic((65.5, 55), (62, 60.2), (46, 60.2), (42.5, 55))[1:]
+    pts = cubic((41.5, 55), (45.5, 48.8), (62.5, 48.8), (66.5, 55))
+    pts += cubic((66.5, 55), (62.5, 61.2), (45.5, 61.2), (41.5, 55))[1:]
     return pts
 
 
-def draw_glyph(draw: ImageDraw.ImageDraw, origin, size, scale, blue=BLUE, green=INK):
+def draw_glyph(draw: ImageDraw.ImageDraw, origin, size, scale, color=TEAL, pupil=CANVAS):
     """Draw the 108-unit glyph scaled into a `size` px box at `origin`."""
     k = size / 108.0 * scale
     ox, oy = origin
-    cx, cy = 54, 54
 
     def tx(p):
-        return (ox + size / 2 + (p[0] - cx) * k, oy + size / 2 + (p[1] - cy) * k)
+        return (ox + size / 2 + (p[0] - 54) * k, oy + size / 2 + (p[1] - 54) * k)
 
     def stroke(pts, width):
-        draw.line(pts + [pts[0]], fill=blue, width=width, joint="curve")
+        draw.line(pts + [pts[0]], fill=color, width=width, joint="curve")
         r = width / 2
         for p in pts:
-            draw.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=blue)
+            draw.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=color)
 
-    stroke([tx(p) for p in shield_path()], max(2, int(4.6 * k)))
-    stroke([tx(p) for p in eye_path()], max(2, int(3.8 * k)))
-    r = 3.4 * k
+    stroke([tx(p) for p in shield_path()], max(2, int(round(5.2 * k))))
+    stroke([tx(p) for p in eye_path()], max(2, int(round(4.2 * k))))
+    r = 4.8 * k
     px, py = tx((54, 55))
-    draw.ellipse([px - r, py - r, px + r, py + r], fill=green)
+    draw.ellipse([px - r, py - r, px + r, py + r], fill=pupil)
 
 
-def rounded_tile(size, radius_ratio=0.225, fill=INK):
+def rounded_tile(size, radius_ratio=0.225, fill=CANVAS):
     big = size * SS
     img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -90,114 +81,27 @@ def rounded_tile(size, radius_ratio=0.225, fill=INK):
         radius=int(big * radius_ratio),
         fill=fill,
     )
-    # Hairline at the top edge gives the tile a subtle GitHub-like bevel.
-    d.rounded_rectangle(
-        [1, 1, big - 2, big - 2],
-        radius=int(big * radius_ratio),
-        outline=TILE_EDGE,
-        width=max(1, big // 512),
-    )
     return img
 
 
-def icon(size=512):
-    img = rounded_tile(size)
+def icon(size=512, radius_ratio=0.225, scale=0.68):
+    img = rounded_tile(size, radius_ratio=radius_ratio)
     d = ImageDraw.Draw(img)
-    draw_glyph(d, (0, 0), size * SS, scale=0.62)
+    draw_glyph(d, (0, 0), size * SS, scale=scale)
     return img.resize((size, size), Image.LANCZOS)
-
-
-def adaptive_preview(size=432):
-    """What the adaptive icon looks like inside the launcher's round mask."""
-    big = size * SS
-    tile = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    d = ImageDraw.Draw(tile)
-    d.ellipse([0, 0, big - 1, big - 1], fill=INK)
-    draw_glyph(d, (0, 0), big, scale=0.62)
-    mask = Image.new("L", (big, big), 0)
-    ImageDraw.Draw(mask).ellipse([0, 0, big - 1, big - 1], fill=255)
-    out = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    out.paste(tile, (0, 0), mask)
-    return out.resize((size, size), Image.LANCZOS)
-
-
-def feature_graphic():
-    """1024x500 Play feature graphic, drawn at 2x and downsampled."""
-    w, h = 1024, 500
-    S = 2
-    big = (w * S, h * S)
-    px = lambda v: int(v * S)
-
-    img = Image.new("RGB", big, INK)
-
-    # Soft blue glow behind the mark.
-    glow = Image.new("RGB", big, INK)
-    gd = ImageDraw.Draw(glow)
-    gd.ellipse([px(-60), px(60), px(520), px(620)], fill=(18, 42, 78))
-    glow = glow.filter(ImageFilter.GaussianBlur(px(70)))
-    img = Image.blend(img, glow, 0.9)
-
-    d = ImageDraw.Draw(img)
-
-    # Faint GitHub-style grid.
-    for x in range(0, big[0], px(32)):
-        d.line([(x, 0), (x, big[1])], fill=INK_RAISED, width=1)
-    for y in range(0, big[1], px(32)):
-        d.line([(0, y), (big[0], y)], fill=INK_RAISED, width=1)
-
-    # Brand tile with the shield-eye mark.
-    tile = rounded_tile(120, fill=INK_RAISED).resize((px(120), px(120)), Image.LANCZOS)
-    glyph = Image.new("RGBA", (px(120) * SS, px(120) * SS), (0, 0, 0, 0))
-    draw_glyph(ImageDraw.Draw(glyph), (0, 0), px(120) * SS, scale=0.66)
-    tile.alpha_composite(glyph.resize((px(120), px(120)), Image.LANCZOS))
-    img.paste(tile, (px(72), px(190)), tile)
-
-    bold = ImageFont.truetype(os.path.join(FONT_DIR, "Inter-Bold.ttf"), px(62))
-    regular = ImageFont.truetype(os.path.join(FONT_DIR, "Inter-Regular.ttf"), px(25))
-    medium = ImageFont.truetype(os.path.join(FONT_DIR, "Inter-SemiBold.ttf"), px(17))
-
-    d.text((px(224), px(160)), "DriveGuard", font=bold, fill=TEXT)
-    d.text((px(228), px(240)), "On-device drowsiness alerts.", font=regular, fill=MUTED)
-    d.text((px(228), px(274)), "Nothing leaves your phone.", font=regular, fill=MUTED)
-
-    # Small status pills.
-    pill_y = px(332)
-    pill_h = px(36)
-    d.rounded_rectangle(
-        [px(228), pill_y, px(396), pill_y + pill_h],
-        radius=pill_h // 2,
-        fill=INK_RAISED,
-        outline=BORDER,
-        width=px(1),
-    )
-    d.ellipse(
-        [px(244), pill_y + px(14), px(256), pill_y + px(26)],
-        fill=GREEN,
-    )
-    d.text((px(266), pill_y + px(7)), "No account", font=medium, fill=PILL_TEXT)
-
-    d.rounded_rectangle(
-        [px(410), pill_y, px(514), pill_y + pill_h],
-        radius=pill_h // 2,
-        fill=INK_RAISED,
-        outline=BORDER,
-        width=px(1),
-    )
-    d.ellipse(
-        [px(426), pill_y + px(14), px(438), pill_y + px(26)],
-        fill=BLUE,
-    )
-    d.text((px(448), pill_y + px(7)), "Offline", font=medium, fill=PILL_TEXT)
-
-    return img.resize((w, h), Image.LANCZOS)
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    icon(512).save(os.path.join(OUT, "icon-512.png"))
-    adaptive_preview(432).save(os.path.join(OUT, "adaptive-icon-preview.png"))
-    feature_graphic().save(os.path.join(OUT, "feature-graphic-1024x500.png"))
-    print("wrote brand assets to", OUT)
+    # Apple touch icons are square (iOS applies its own mask).
+    icon(180, radius_ratio=0.0, scale=0.68).convert("RGB").save(
+        os.path.join(OUT, "apple-touch-icon.png")
+    )
+    icon(32, radius_ratio=0.225, scale=0.74).save(os.path.join(OUT, "favicon-32.png"))
+    icon(16, radius_ratio=0.225, scale=0.78).save(os.path.join(OUT, "favicon-16.png"))
+    ico = icon(48, radius_ratio=0.225, scale=0.74)
+    ico.save(os.path.join(ROOT, "website", "favicon.ico"), sizes=[(16, 16), (32, 32), (48, 48)])
+    print("wrote website brand assets to", OUT)
 
 
 if __name__ == "__main__":

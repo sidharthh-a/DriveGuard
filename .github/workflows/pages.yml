@@ -1,0 +1,66 @@
+name: Deploy website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/pages.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Assemble static site
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^[[:space:]]*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -n 1)"
+          version="${version:-1.0.0}"
+          # The checksum is published with every release as a plain-text asset.
+          # If no release exists yet, say so instead of showing a stale hash.
+          sha="$(curl -fsSL --max-time 30 \
+            "https://github.com/sidharthh-a/DriveGuard/releases/latest/download/DriveGuard.apk.sha256" \
+            | tr -d '[:space:]' || true)"
+          if ! printf '%s' "$sha" | grep -Eq '^[0-9a-fA-F]{64}$'; then
+            sha="Published with each GitHub release (see DriveGuard.apk.sha256)"
+          fi
+          rm -rf _site
+          cp -r website _site
+          python3 - "$version" "$sha" <<'PY'
+          import pathlib, sys
+          version, sha = sys.argv[1], sys.argv[2]
+          index = pathlib.Path("_site/index.html")
+          html = index.read_text(encoding="utf-8")
+          html = html.replace("__VERSION__", version).replace("__SHA256__", sha)
+          index.write_text(html, encoding="utf-8")
+          PY
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

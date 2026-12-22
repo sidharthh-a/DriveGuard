@@ -1,0 +1,127 @@
+name: Release APK
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'app/build.gradle.kts') }}
+          restore-keys: |
+            robolectric-${{ runner.os }}-
+
+      # Signing keys live only in GitHub Secrets. A release build without them
+      # must never publish an unsigned APK.
+      - name: Require signing secrets
+        env:
+          DG_KEYSTORE_BASE64: ${{ secrets.DG_KEYSTORE_BASE64 }}
+          DG_STORE_PASSWORD: ${{ secrets.DG_STORE_PASSWORD }}
+          DG_KEY_ALIAS: ${{ secrets.DG_KEY_ALIAS }}
+          DG_KEY_PASSWORD: ${{ secrets.DG_KEY_PASSWORD }}
+        run: |
+          missing=()
+          [[ -n "${DG_KEYSTORE_BASE64:-}" ]] || missing+=("DG_KEYSTORE_BASE64")
+          [[ -n "${DG_STORE_PASSWORD:-}" ]] || missing+=("DG_STORE_PASSWORD")
+          [[ -n "${DG_KEY_ALIAS:-}" ]] || missing+=("DG_KEY_ALIAS")
+          [[ -n "${DG_KEY_PASSWORD:-}" ]] || missing+=("DG_KEY_PASSWORD")
+          if [[ "${#missing[@]}" -gt 0 ]]; then
+            printf '::error::Release signing is not configured. Add these repository secrets: %s\n' "${missing[*]}" >&2
+            exit 1
+          fi
+          echo "All signing secrets are present."
+
+      - name: Decode release keystore
+        env:
+          DG_KEYSTORE_BASE64: ${{ secrets.DG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$DG_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/driveguard-release.jks"
+          test -s "$RUNNER_TEMP/driveguard-release.jks"
+          echo "Keystore ready."
+
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest --console=plain
+
+      - name: Android Lint
+        run: ./gradlew :app:lintDebug --console=plain
+
+      - name: Build signed release APK
+        env:
+          DG_STORE_FILE: ${{ runner.temp }}/driveguard-release.jks
+          DG_STORE_PASSWORD: ${{ secrets.DG_STORE_PASSWORD }}
+          DG_KEY_ALIAS: ${{ secrets.DG_KEY_ALIAS }}
+          DG_KEY_PASSWORD: ${{ secrets.DG_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleRelease --console=plain
+
+      - name: Verify signature and release permissions
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK" || { echo "::error::Release APK was not built (signing failed?)"; exit 1; }
+          apksigner=""
+          if [[ -d "${ANDROID_HOME:-}/build-tools" ]]; then
+            newest="$(ls -1 "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+            apksigner="$ANDROID_HOME/build-tools/$newest/apksigner"
+          fi
+          if [[ -n "$apksigner" && -x "$apksigner" ]]; then
+            certs="$("$apksigner" verify --print-certs "$APK")"
+            printf '%s\n' "$certs"
+            if printf '%s' "$certs" | grep -q "CN=Android Debug"; then
+              echo "::error::APK is signed with the Android debug key, not the release key."
+              exit 1
+            fi
+          else
+            echo "::error::apksigner not found; cannot verify that the APK is signed."
+            exit 1
+          fi
+          # Same no-network-permission gate as CI. Only the APK is passed, so
+          # the AAB is not required for a direct-download release.
+          ./scripts/check-release-permissions.sh "$APK"
+
+      - name: Name artifact and compute SHA-256
+        run: |
+          set -euo pipefail
+          cp app/build/outputs/apk/release/app-release.apk DriveGuard.apk
+          sha256sum DriveGuard.apk | cut -d' ' -f1 > DriveGuard.apk.sha256
+          echo "SHA-256: $(cat DriveGuard.apk.sha256)"
+          echo "Size: $(du -h DriveGuard.apk | cut -f1)"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+          gh release create "$tag" \
+            --title "DriveGuard $version" \
+            --generate-notes \
+            DriveGuard.apk DriveGuard.apk.sha256

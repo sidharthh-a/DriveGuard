@@ -5,20 +5,20 @@
 #  1. The app cannot reach the network, enforced by never requesting the
 #     network permissions. ML Kit pulls INTERNET/ACCESS_NETWORK_STATE in
 #     transitively (transport-backend-cct), so a dependency bump could
-#     re-add them. The merged release manifest, the built release APK(s) and
-#     the release AAB are all inspected.
-#  2. Native libraries support 16 KB memory pages. Play serves users from the
-#     AAB and rejects apps targeting API 35+ whose 64-bit libraries have
+#     re-add them. The merged release manifest and the built release APK(s)
+#     are inspected, plus the release AAB when one was built.
+#  2. Native libraries support 16 KB memory pages. Devices with 16 KB pages
+#     and stores that target API 35+ reject apps whose 64-bit libraries have
 #     PT_LOAD segments aligned below 16384 bytes, so the libraries bundled in
-#     the AAB are checked here too.
+#     the release APK(s) and any release AAB are checked here too.
 #
-# Run after :app:assembleRelease :app:bundleRelease, with ANDROID_HOME (or
-# ANDROID_SDK_ROOT) set.
+# Run after :app:assembleRelease, with ANDROID_HOME (or ANDROID_SDK_ROOT) set.
 #
 #   ./scripts/check-release-permissions.sh [path/to/app-release.apk ...] [path/to/app-release.aab ...]
 #
-# With no arguments, every release APK and AAB in app/build/outputs is checked
-# and a missing AAB is an error. Passing paths explicitly checks only those.
+# With no arguments, every release APK in app/build/outputs/apk/release is
+# checked. Passing APK paths replaces that search. A release AAB in
+# app/build/outputs/bundle/release is checked too unless a .aab path is passed.
 
 set -euo pipefail
 
@@ -37,11 +37,6 @@ fail() {
 note() {
     printf '%s\n' "$*"
 }
-
-args_given=false
-if [[ "$#" -gt 0 ]]; then
-    args_given=true
-fi
 
 # ---------------------------------------------------------------------------
 # Locate tooling
@@ -68,7 +63,7 @@ if [[ -z "$AAPT2" || ! -x "$AAPT2" ]]; then
     fail "aapt2 not found under \$ANDROID_HOME/build-tools; install Android build-tools."
 fi
 if ! command -v unzip >/dev/null 2>&1; then
-    fail "unzip not found; it is needed to read the release AAB."
+    fail "unzip not found; it is needed to read the native libraries in the release APK and AAB."
 fi
 if ! command -v python3 >/dev/null 2>&1; then
     fail "python3 not found; it is needed to read the ELF program headers of the bundled libraries."
@@ -113,12 +108,6 @@ fi
 for aab in "${AABS[@]}"; do
     [[ -f "$aab" ]] || fail "Release AAB not found: $aab"
 done
-if [[ "${#AABS[@]}" -eq 0 && "$args_given" == "false" ]]; then
-    # The AAB is what Play serves to users, so it must be checked too. Failing
-    # (rather than skipping) keeps a removed :app:bundleRelease step from
-    # quietly narrowing the gate.
-    fail "Release AAB not found; run :app:bundleRelease first (or pass the .aab path explicitly)."
-fi
 
 # AGP has emitted both merged_manifests/ and merged_manifest/ over time; either
 # release output is authoritative for what packaging will merge.
@@ -199,7 +188,7 @@ done
 # ---------------------------------------------------------------------------
 # Release bundle (AAB)
 # ---------------------------------------------------------------------------
-# The AAB is the artifact uploaded to Play. aapt2 cannot read it because the
+# The AAB is a release artifact. aapt2 cannot read it because the
 # manifest inside a bundle is protobuf-encoded, so the module manifest is read
 # straight out of the zip: a declared permission is stored there as an exact
 # UTF-8 string, so a token match is a reliable detection of it being shipped.
@@ -225,7 +214,7 @@ for aab in "${AABS[@]}"; do
         # Token boundaries, so `...INTERNET_X` in some asset string is not a
         # false hit while a real declaration always is one.
         if grep -aqE -- "(^|[^[:alnum:]_.])${permission//./\\.}([^[:alnum:]_.]|\$)" "$module_manifest"; then
-            printf '::error file=%s::Release AAB declares %s in its module manifest. Play would ship that permission: identify the dependency that injects it (./gradlew :app:dependencies) and strip it with tools:node="remove".\n' \
+            printf '::error file=%s::Release AAB declares %s in its module manifest. A store or installer would ship that permission: identify the dependency that injects it (./gradlew :app:dependencies) and strip it with tools:node="remove".\n' \
                 "$aab" "$permission" >&2
             status=1
         fi
@@ -252,10 +241,11 @@ for aab in "${AABS[@]}"; do
 done
 
 # ---------------------------------------------------------------------------
-# Release bundle native library alignment (16 KB pages)
+# Release native library alignment (16 KB pages)
 # ---------------------------------------------------------------------------
-# Play builds the 16 KB-page variant from the AAB, so every shipped 64-bit
-# library must have all of its PT_LOAD segments aligned to at least 0x4000.
+# Every shipped 64-bit library must have all of its PT_LOAD segments aligned
+# to at least 0x4000. Both the release APK(s) and any release AAB are checked:
+# APKs store their libraries under lib/<abi>/ and AABs under base/lib/<abi>/.
 # The ELF program headers are parsed directly instead of shelling out to
 # readelf/llvm-readelf, which are not part of the Android SDK and are absent on
 # some developer machines. 32-bit ABIs are reported but not failed: 32-bit
@@ -263,15 +253,21 @@ done
 # to 0x1000 (as ML Kit's 32-bit native libraries are).
 PAGE_16K=16384
 lib_index=0
-for aab in "${AABS[@]}"; do
+for archive in "${APKS[@]}" "${AABS[@]}"; do
     lib_index=$((lib_index + 1))
     lib_dir="$tmp_dir/libs-$lib_index"
     mkdir -p "$lib_dir"
-    if ! unzip -o -q "$aab" '*/lib/*/*.so' -d "$lib_dir" >/dev/null 2>&1; then
+    # One pattern per archive type: unzip exits 11 when any pattern matches
+    # nothing, so passing both would fail on every archive.
+    lib_pattern='lib/*/*.so'
+    case "$archive" in
+        *.aab) lib_pattern='base/lib/*/*.so' ;;
+    esac
+    if ! unzip -o -q "$archive" "$lib_pattern" -d "$lib_dir" >/dev/null 2>&1; then
         # unzip exits 11 when the pattern matches nothing, which must not be
-        # confused with a damaged bundle; the empty-list check below reports it.
+        # confused with a damaged archive; the empty-list check below reports it.
         if [[ -n "$(find "$lib_dir" -type f -name '*.so' -print -quit)" ]]; then
-            fail "Could not extract the native libraries from $aab; 16 KB-page alignment cannot be verified."
+            fail "Could not extract the native libraries from $archive; 16 KB-page alignment cannot be verified."
         fi
     fi
 
@@ -280,7 +276,7 @@ for aab in "${AABS[@]}"; do
         [[ -n "$lib" ]] && libs+=("$lib")
     done < <(find "$lib_dir" -type f -name '*.so' | sort)
     if [[ "${#libs[@]}" -eq 0 ]]; then
-        fail "No native libraries found in $aab. This app ships ML Kit native libraries, so an empty result means the bundle layout changed and the alignment check would pass vacuously."
+        fail "No native libraries found in $archive. This app ships ML Kit native libraries, so an empty result means the archive layout changed and the alignment check would pass vacuously."
     fi
 
     if ! alignment_report="$(
@@ -326,12 +322,12 @@ for path in sys.argv[1:]:
     print('%s\t%d' % (path, min_align))
 PY
     )"; then
-        fail "Could not read the ELF program headers of the libraries in $aab; 16 KB-page alignment cannot be verified:
+        fail "Could not read the ELF program headers of the libraries in $archive; 16 KB-page alignment cannot be verified:
 $alignment_report"
     fi
 
     aligned_64bit=0
-    note "Native library PT_LOAD alignment in ${aab##*/}:"
+    note "Native library PT_LOAD alignment in ${archive##*/}:"
     while IFS=$'\t' read -r lib min_align; do
         [[ -n "$lib" ]] || continue
         rel="${lib#"$lib_dir"/}"
@@ -341,7 +337,7 @@ $alignment_report"
                 aligned_64bit=$((aligned_64bit + 1))
                 if (( min_align < PAGE_16K )); then
                     printf '::error file=%s::%s ships a PT_LOAD segment aligned to %d bytes (0x%x), below the 16384 bytes (0x4000) required for 16 KB-page devices. Update or replace the dependency that provides it.\n' \
-                        "$aab" "$rel" "$min_align" "$min_align" >&2
+                        "$archive" "$rel" "$min_align" "$min_align" >&2
                     status=1
                     note "  $rel: $min_align bytes (0x$(printf '%x' "$min_align")) FAIL"
                 else
@@ -356,17 +352,17 @@ $alignment_report"
     note ""
 
     if [[ "$aligned_64bit" -eq 0 ]]; then
-        fail "No 64-bit native library found in $aab; the 16 KB-page alignment check cannot verify anything."
+        fail "No 64-bit native library found in $archive; the 16 KB-page alignment check cannot verify anything."
     fi
 done
 
 if [[ "$status" -ne 0 ]]; then
-    fail "Release gate failed: the app must not request INTERNET or ACCESS_NETWORK_STATE, and every 64-bit library in the AAB must be 16 KB-page aligned."
+    fail "Release gate failed: the app must not request INTERNET or ACCESS_NETWORK_STATE, and every 64-bit library in the release APK or AAB must be 16 KB-page aligned."
 fi
 
-note "OK  release APK requests no network permission."
+note "OK  release APK requests no network permission and its 64-bit libraries are 16 KB-page aligned."
 if [[ "${#AABS[@]}" -gt 0 ]]; then
-    note "OK  release AAB (Play upload) requests no network permission and its 64-bit libraries are 16 KB-page aligned."
+    note "OK  release AAB requests no network permission and its 64-bit libraries are 16 KB-page aligned."
 fi
 
 # Report-only: the list is printed for human review, but only the network
@@ -377,12 +373,15 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
         echo "### Release permissions"
         echo ""
         echo "No \`INTERNET\` / \`ACCESS_NETWORK_STATE\` permission in the release manifest,"
-        echo "the release APK or the release AAB."
+        echo "the release APK or the release AAB (when built)."
         echo ""
         echo "Shipped permissions (release APK):"
         echo ""
         printf '%s\n' "${shipped_all[@]}" | sort -u | sed 's/^\(.*\)$/- `\1`/'
         echo ""
-        echo "Every 64-bit native library in the release AAB is 16 KB-page aligned."
+        echo "Every 64-bit native library in the release APK is 16 KB-page aligned."
+        if [[ "${#AABS[@]}" -gt 0 ]]; then
+            echo "Every 64-bit native library in the release AAB is 16 KB-page aligned."
+        fi
     } >> "$GITHUB_STEP_SUMMARY"
 fi

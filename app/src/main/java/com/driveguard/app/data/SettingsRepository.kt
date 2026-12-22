@@ -20,7 +20,7 @@ data class AppSettings(
     val sensitivityName: String = "MEDIUM",
     val soundEnabled: Boolean = true,
     val vibrationEnabled: Boolean = true,
-    val appearance: AppearanceMode = AppearanceMode.SYSTEM,
+    val appearance: AppearanceMode = AppearanceMode.DARK,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "driveguard_settings")
@@ -45,7 +45,7 @@ class SettingsRepository(private val context: Context) {
             soundEnabled = prefs[Keys.SOUND] ?: true,
             vibrationEnabled = prefs[Keys.VIBRATION] ?: true,
             appearance = prefs[Keys.APPEARANCE]?.let { runCatching { AppearanceMode.valueOf(it) }.getOrNull() }
-                ?: AppearanceMode.SYSTEM,
+                ?: AppearanceMode.DARK,
         )
     }
 

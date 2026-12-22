@@ -54,7 +54,7 @@ private val LightColors = lightColorScheme(
 
 private val DarkColors = darkColorScheme(
     primary = AccentDark,
-    onPrimary = Color.White,
+    onPrimary = OnAccentDark,
     primaryContainer = AccentSubtleDark,
     onPrimaryContainer = AccentTextDark,
     secondary = InkDark,
@@ -87,19 +87,20 @@ private val DarkColors = darkColorScheme(
     surfaceTint = AccentDark,
 )
 
-// Small, consistent radii — cards and controls share one geometry so the app
+// Soft, consistent radii — cards and controls share one geometry so the app
 // reads as a single system rather than a collection of widgets.
 private val DriveGuardShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(10.dp),
-    large = RoundedCornerShape(12.dp),
-    extraLarge = RoundedCornerShape(16.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(18.dp),
+    extraLarge = RoundedCornerShape(22.dp),
 )
 
 @Composable
 fun DriveGuardTheme(
-    appearanceMode: AppearanceMode = AppearanceMode.SYSTEM,
+    // Dark is the default; System and Light remain options in Settings.
+    appearanceMode: AppearanceMode = AppearanceMode.DARK,
     content: @Composable () -> Unit,
 ) {
     val dark = when (appearanceMode) {
