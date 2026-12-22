@@ -82,6 +82,11 @@ jobs:
         run: ./gradlew :app:assembleRelease --console=plain
 
       - name: Verify signature and release permissions
+        env:
+          # SHA-256 of the release signing certificate (public value). Update it
+          # only when the signing key changes on purpose. Get it with:
+          #   apksigner verify --print-certs DriveGuard.apk
+          EXPECTED_CERT_SHA256: bc5ab22365e5f68da92530b4f1137e12dca2bfe390038597d13b56c09e1d599d
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
@@ -94,10 +99,20 @@ jobs:
           if [[ -n "$apksigner" && -x "$apksigner" ]]; then
             certs="$("$apksigner" verify --print-certs "$APK")"
             printf '%s\n' "$certs"
-            if printf '%s' "$certs" | grep -q "CN=Android Debug"; then
-              echo "::error::APK is signed with the Android debug key, not the release key."
+            # One unique signer must be present, and its certificate must be
+            # the expected release certificate (this also rejects debug keys).
+            # apksigner prefixes the line with V2 Signer / V3 Signer or
+            # Signer #N, depending on the signature scheme and tool version.
+            digests="$(printf '%s\n' "$certs" | sed -n 's/^.*certificate SHA-256 digest: //p' | sort -u)"
+            if [[ -z "$digests" ]]; then
+              echo "::error::Could not read the APK signer certificate SHA-256 fingerprint."
               exit 1
             fi
+            if [[ "$digests" != "$EXPECTED_CERT_SHA256" ]]; then
+              echo "::error::APK is not signed by the expected release certificate. Expected SHA-256 fingerprint $EXPECTED_CERT_SHA256, got: $digests"
+              exit 1
+            fi
+            echo "APK signer certificate matches the expected SHA-256 fingerprint."
           else
             echo "::error::apksigner not found; cannot verify that the APK is signed."
             exit 1
