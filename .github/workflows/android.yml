@@ -62,13 +62,13 @@ jobs:
       # Unsigned on purpose: signing credentials never live in CI for a public
       # repo. This proves R8 + resource shrinking still produce a release.
       - name: Release build (unsigned)
-        run: ./gradlew :app:assembleRelease :app:bundleRelease --console=plain
+        run: ./gradlew :app:assembleRelease --console=plain
 
       # Release gate. Fails if a dependency bump re-adds INTERNET or
-      # ACCESS_NETWORK_STATE to the shipped release artifacts, and if any
-      # 64-bit native library in the release AAB has a PT_LOAD segment aligned
-      # below 16 KB. Prints the permission list the release APK requests and
-      # the alignment of every library in the AAB.
+      # ACCESS_NETWORK_STATE to the shipped release APK, and if any 64-bit
+      # native library in the release APK has a PT_LOAD segment aligned below
+      # 16 KB. Prints the permission list the release APK requests and the
+      # alignment of every library it bundles.
       - name: Verify release permissions and 16 KB alignment
         run: ./scripts/check-release-permissions.sh
 
@@ -83,14 +83,12 @@ jobs:
       # 4 KB-aligned 64-bit library fails above and never reaches this step.
       # The APK is app-release-unsigned.apk (no signing credentials in CI), so
       # these are for inspecting/verifying the build, not for installing.
-      - name: Upload release APK and AAB
+      - name: Upload release APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release
           if-no-files-found: error
-          path: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/bundle/release/*.aab
+          path: app/build/outputs/apk/release/*.apk
 
       # Its own artifact: this is the one you can adb install / sideload.
       - name: Upload debug APK

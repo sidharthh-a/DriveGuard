@@ -329,11 +329,12 @@ resolves reflectively at startup; renaming breaks `MlKitInitProvider`).
   **Source: GitHub Actions**.
 
 The release gate (`scripts/check-release-permissions.sh`) reads the merged
-release manifest, the built release APK and, when present, the release AAB. It
-fails if `INTERNET` or `ACCESS_NETWORK_STATE` reappears in any of them, and
-checks that every 64-bit native library in the AAB has `PT_LOAD` segments
-aligned to at least 16384 bytes (16 KB pages). 32-bit libraries are printed
-for review but not failed.
+release manifest and the built release APK, plus the release AAB when one is
+present. It fails if `INTERNET` or `ACCESS_NETWORK_STATE` reappears in any of
+them, and checks that every 64-bit native library in the APK (and any AAB) has
+`PT_LOAD` segments aligned to at least 16384 bytes (16 KB pages). 32-bit
+libraries are printed for review but not failed. CI builds only the APK; the
+AAB is no longer built because nothing publishes it.
 
 Release artifacts ship `arm64-v8a` and `armeabi-v7a` only; debug builds keep
 every ABI so x86_64 emulators still install.
