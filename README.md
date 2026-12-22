@@ -29,7 +29,8 @@ summary and safety disclaimer.
 - **Face-aware pipeline** — ML Kit face detection gates the eye-state signal;
   analyzer-level tracking bridges brief detection gaps, a 2 s grace window
   freezes evidence across short occlusions, and the UI distinguishes
-  *Face detected / Temporarily lost / Not detected*.
+  *Eyes open* or *Eyes closed*, *Face temporarily lost*, *Face not detected*
+  or *Move phone closer*.
 - **Picture-in-picture** — Back or Home while monitoring shrinks the session
   into a floating mini window (9:16, status + timer, stop remote action);
   detection keeps running and tapping the window returns to full screen.
