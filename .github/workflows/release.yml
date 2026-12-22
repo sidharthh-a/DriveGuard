@@ -36,12 +36,15 @@ jobs:
             echo "::error::Pushed tag '$tag' does not match versionName '$versionName' (expected 'v$versionName')."
             exit 1
           fi
+          # Compare against the highest existing v* tag, not the nearest ancestor.
+          # This stops an out-of-order tag from skipping a higher versionCode.
           prev_tag=""
-          # Peel an annotated tag to its commit, then look at its parent.
-          tag_commit="$(git rev-parse "${tag}^{commit}" 2>/dev/null || true)"
-          if [[ -n "$tag_commit" ]] && git rev-parse --verify --quiet "${tag_commit}^" >/dev/null 2>&1; then
-            prev_tag="$(git describe --tags --abbrev=0 "${tag_commit}^" 2>/dev/null || true)"
-          fi
+          while IFS= read -r candidate; do
+            [[ -z "$candidate" ]] && continue
+            [[ "$candidate" == "$tag" ]] && continue
+            prev_tag="$candidate"
+            break
+          done < <(git tag --list 'v*' --sort=-version:refname)
           if [[ -z "$prev_tag" ]]; then
             echo "No previous release tag found; skipping the versionCode increase check."
             echo "Tag '$tag' matches versionName '$versionName' (versionCode $versionCode)."
