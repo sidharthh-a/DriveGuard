@@ -3,8 +3,6 @@
 used by res/drawable/ic_launcher_foreground.xml and website/favicon.svg.
 
 Outputs:
-  website/assets/icon-512.png
-  website/assets/icon-192.png
   website/assets/apple-touch-icon.png
   website/assets/favicon-32.png
   website/assets/favicon-16.png
@@ -95,9 +93,6 @@ def icon(size=512, radius_ratio=0.225, scale=0.68):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    # Launcher-style rounded tile for the website icons.
-    icon(512).save(os.path.join(OUT, "icon-512.png"))
-    icon(192).save(os.path.join(OUT, "icon-192.png"))
     # Apple touch icons are square (iOS applies its own mask).
     icon(180, radius_ratio=0.0, scale=0.68).convert("RGB").save(
         os.path.join(OUT, "apple-touch-icon.png")

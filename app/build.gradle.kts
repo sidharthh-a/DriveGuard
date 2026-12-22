@@ -72,7 +72,7 @@ android {
                 "proguard-rules.pro",
             )
             // Sign only when credentials are provided; otherwise the artifact
-            // is left unsigned for later apksigner/bundletool use.
+            // is left unsigned for later apksigner use.
             if (System.getenv("DG_STORE_FILE") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }

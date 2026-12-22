@@ -33,5 +33,5 @@ tools/ui.xml
 tools/gradle-dist/
 tools/cmdline-tools.zip
 
-# Release artifacts (signed bundles + release key)
+# Release artifacts (signed APKs + release key)
 dist/

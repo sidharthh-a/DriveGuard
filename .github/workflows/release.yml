@@ -92,8 +92,8 @@ jobs:
             apksigner="$ANDROID_HOME/build-tools/$newest/apksigner"
           fi
           if [[ -n "$apksigner" && -x "$apksigner" ]]; then
-            "$apksigner" verify --print-certs "$APK"
             certs="$("$apksigner" verify --print-certs "$APK")"
+            printf '%s\n' "$certs"
             if printf '%s' "$certs" | grep -q "CN=Android Debug"; then
               echo "::error::APK is signed with the Android debug key, not the release key."
               exit 1

@@ -54,7 +54,7 @@ a:hover { text-decoration: underline; }
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; letter-spacing: -0.01em; }
 .brand:hover { text-decoration: none; }
-.brand svg { width: 28px; height: 28px; flex: none; }
+.brand img { width: 28px; height: 28px; flex: none; }
 .nav { display: flex; align-items: center; gap: 20px; font-size: 0.92rem; }
 .nav a { color: var(--muted); }
 .nav a:hover { color: var(--text); text-decoration: none; }
@@ -95,10 +95,10 @@ h1 span { color: var(--primary); }
 }
 .hero-card .mark-tile {
   width: 84px; height: 84px; border-radius: 22px;
-  background: var(--raised); border: 1px solid var(--border);
+  background: var(--bg); border: 1px solid var(--border);
   display: grid; place-items: center; margin-bottom: 20px;
 }
-.hero-card .mark-tile svg { width: 54px; height: 54px; }
+.hero-card .mark-tile img { width: 54px; height: 54px; }
 .hero-card h2 { font-size: 1.05rem; margin: 0 0 10px; letter-spacing: -0.01em; }
 .hero-card ul { margin: 0; padding: 0; list-style: none; }
 .hero-card li { display: flex; gap: 10px; color: var(--muted); font-size: 0.92rem; padding: 7px 0; border-top: 1px solid var(--border); }
@@ -172,7 +172,6 @@ pre {
 }
 pre code { color: var(--muted); }
 .note { color: var(--muted); font-size: 0.84rem; margin: 12px 0 0; }
-.sha-placeholder { color: var(--caution); }
 
 /* --------------------------------------------------------------------- footer */
 footer { border-top: 1px solid var(--border); padding: 32px 0 48px; color: var(--muted); font-size: 0.86rem; }

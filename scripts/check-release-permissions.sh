@@ -17,8 +17,8 @@
 #   ./scripts/check-release-permissions.sh [path/to/app-release.apk ...] [path/to/app-release.aab ...]
 #
 # With no arguments, every release APK in app/build/outputs/apk/release is
-# checked, and every release AAB in app/build/outputs/bundle/release is
-# checked if one is present. Passing paths explicitly checks only those.
+# checked. Passing APK paths replaces that search. A release AAB in
+# app/build/outputs/bundle/release is checked too unless a .aab path is passed.
 
 set -euo pipefail
 
