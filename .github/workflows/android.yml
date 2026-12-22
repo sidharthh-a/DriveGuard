@@ -68,15 +68,14 @@ jobs:
       # ACCESS_NETWORK_STATE to the shipped release artifacts, and if any
       # 64-bit native library in the release AAB has a PT_LOAD segment aligned
       # below 16 KB. Prints the permission list the release APK requests and
-      # the alignment of every library in the AAB — the file uploaded to Play.
+      # the alignment of every library in the AAB.
       - name: Verify release permissions and 16 KB alignment
         run: ./scripts/check-release-permissions.sh
 
       # Debug builds are signed by AGP with the runner's auto-generated debug
       # keystore, so this APK installs on a phone as-is, alongside a release
       # install (its application id is com.driveguard.app.debug). It is a
-      # separate build from the release one: all ABIs, no R8, and no gate, so
-      # never hand it to Play.
+      # separate build from the release one: all ABIs, no R8, and no gate.
       - name: Debug APK
         run: ./gradlew :app:assembleDebug --console=plain
 

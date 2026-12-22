@@ -22,7 +22,8 @@ android {
     // Signing is injected from environment variables; never commit keystores.
     // For local release testing, DG_STORE_FILE may point at the debug keystore
     // (~/.android/debug.keystore, password "android", alias "androiddebugkey").
-    // Play Store uploads must be signed with a real, securely stored key.
+    // Published APKs must be signed with a real, securely stored key; the
+    // release workflow fails if the signing secrets are missing.
     signingConfigs {
         create("release") {
             val storeFilePath = System.getenv("DG_STORE_FILE")

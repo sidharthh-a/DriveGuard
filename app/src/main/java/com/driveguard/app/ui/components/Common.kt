@@ -69,7 +69,7 @@ fun PageHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp),
+            .height(60.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
@@ -105,7 +105,7 @@ fun SectionCard(
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), content = content)
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), content = content)
     }
 }
 
@@ -122,7 +122,7 @@ fun Section(
 ) {
     Column(modifier) {
         SectionLabel(title)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
         SectionCard(content = content)
     }
 }
@@ -176,7 +176,7 @@ fun PrimaryAction(
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(54.dp),
         shape = MaterialTheme.shapes.medium,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
@@ -276,7 +276,7 @@ fun ListRow(
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(vertical = 12.dp)
+            .padding(vertical = 13.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {

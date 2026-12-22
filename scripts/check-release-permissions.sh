@@ -7,8 +7,8 @@
 #     transitively (transport-backend-cct), so a dependency bump could
 #     re-add them. The merged release manifest, the built release APK(s) and
 #     the release AAB are all inspected.
-#  2. Native libraries support 16 KB memory pages. Play serves users from the
-#     AAB and rejects apps targeting API 35+ whose 64-bit libraries have
+#  2. Native libraries support 16 KB memory pages. Devices with 16 KB pages
+#     and stores that target API 35+ reject apps whose 64-bit libraries have
 #     PT_LOAD segments aligned below 16384 bytes, so the libraries bundled in
 #     the AAB are checked here too.
 #
@@ -114,7 +114,7 @@ for aab in "${AABS[@]}"; do
     [[ -f "$aab" ]] || fail "Release AAB not found: $aab"
 done
 if [[ "${#AABS[@]}" -eq 0 && "$args_given" == "false" ]]; then
-    # The AAB is what Play serves to users, so it must be checked too. Failing
+    # The AAB is a release artifact, so it must be checked too. Failing
     # (rather than skipping) keeps a removed :app:bundleRelease step from
     # quietly narrowing the gate.
     fail "Release AAB not found; run :app:bundleRelease first (or pass the .aab path explicitly)."
@@ -199,7 +199,7 @@ done
 # ---------------------------------------------------------------------------
 # Release bundle (AAB)
 # ---------------------------------------------------------------------------
-# The AAB is the artifact uploaded to Play. aapt2 cannot read it because the
+# The AAB is a release artifact. aapt2 cannot read it because the
 # manifest inside a bundle is protobuf-encoded, so the module manifest is read
 # straight out of the zip: a declared permission is stored there as an exact
 # UTF-8 string, so a token match is a reliable detection of it being shipped.
@@ -225,7 +225,7 @@ for aab in "${AABS[@]}"; do
         # Token boundaries, so `...INTERNET_X` in some asset string is not a
         # false hit while a real declaration always is one.
         if grep -aqE -- "(^|[^[:alnum:]_.])${permission//./\\.}([^[:alnum:]_.]|\$)" "$module_manifest"; then
-            printf '::error file=%s::Release AAB declares %s in its module manifest. Play would ship that permission: identify the dependency that injects it (./gradlew :app:dependencies) and strip it with tools:node="remove".\n' \
+            printf '::error file=%s::Release AAB declares %s in its module manifest. A store or installer would ship that permission: identify the dependency that injects it (./gradlew :app:dependencies) and strip it with tools:node="remove".\n' \
                 "$aab" "$permission" >&2
             status=1
         fi
@@ -254,7 +254,7 @@ done
 # ---------------------------------------------------------------------------
 # Release bundle native library alignment (16 KB pages)
 # ---------------------------------------------------------------------------
-# Play builds the 16 KB-page variant from the AAB, so every shipped 64-bit
+# 16 KB-page builds are made from the AAB, so every shipped 64-bit
 # library must have all of its PT_LOAD segments aligned to at least 0x4000.
 # The ELF program headers are parsed directly instead of shelling out to
 # readelf/llvm-readelf, which are not part of the Android SDK and are absent on
@@ -366,7 +366,7 @@ fi
 
 note "OK  release APK requests no network permission."
 if [[ "${#AABS[@]}" -gt 0 ]]; then
-    note "OK  release AAB (Play upload) requests no network permission and its 64-bit libraries are 16 KB-page aligned."
+    note "OK  release AAB requests no network permission and its 64-bit libraries are 16 KB-page aligned."
 fi
 
 # Report-only: the list is printed for human review, but only the network

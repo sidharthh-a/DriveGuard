@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DriveGuard — on-device drowsiness alerts</title>
+<meta name="description" content="DriveGuard watches for sustained eye closure through the front camera and raises escalating alerts. Everything stays on your phone — no internet permission, no account, no ads.">
+<meta name="theme-color" content="#0F141B">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="DriveGuard home">
+      <svg viewBox="0 0 108 108" aria-hidden="true">
+        <path d="M54,25 L77,33.5 V55 C77,68.5 68.5,78 54,83 C39.5,78 31,68.5 31,55 V33.5 Z" fill="none" stroke="#7FB7BE" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M41.5,55 C45.5,48.8 62.5,48.8 66.5,55 C62.5,61.2 45.5,61.2 41.5,55 Z" fill="none" stroke="#7FB7BE" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="54" cy="55" r="4.8" fill="#0F141B"/>
+      </svg>
+      <span>DriveGuard</span>
+    </a>
+    <nav class="nav" aria-label="Page sections">
+      <a href="#features">Features</a>
+      <a href="#screenshots">Screenshots</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/sidharthh-a/DriveGuard">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow"><span class="dot"></span>On-device · No account · No internet permission</span>
+        <h1>Stay alert.<br><span>Drive safely.</span></h1>
+        <p class="lede">DriveGuard uses your phone's front camera to watch for sustained eye closure — a common sign of drowsiness — and raises bold, escalating alerts. All processing happens on your phone.</p>
+        <div class="cta-row">
+          <a class="button" href="https://github.com/sidharthh-a/DriveGuard/releases/latest/download/DriveGuard.apk" download>
+            Download APK
+          </a>
+          <a class="button secondary" href="#install">Install steps</a>
+        </div>
+        <div class="release-meta">
+          <span>Version <strong>__VERSION__</strong></span>
+          <span>Android 8.0 or newer</span>
+          <span>Release <a href="https://github.com/sidharthh-a/DriveGuard/releases/latest">notes &amp; checksum</a></span>
+        </div>
+      </div>
+      <aside class="hero-card" aria-label="At a glance">
+        <div class="mark-tile">
+          <svg viewBox="0 0 108 108" aria-hidden="true">
+            <path d="M54,25 L77,33.5 V55 C77,68.5 68.5,78 54,83 C39.5,78 31,68.5 31,55 V33.5 Z" fill="none" stroke="#7FB7BE" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M41.5,55 C45.5,48.8 62.5,48.8 66.5,55 C62.5,61.2 45.5,61.2 41.5,55 Z" fill="none" stroke="#7FB7BE" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="54" cy="55" r="4.8" fill="#1F2833"/>
+          </svg>
+        </div>
+        <h2>What you get</h2>
+        <ul>
+          <li>Real-time eye-state monitoring on your device</li>
+          <li>Visual, sound and vibration alerts that escalate</li>
+          <li>Picture-in-picture mini window while driving</li>
+          <li>Local session history you can delete any time</li>
+        </ul>
+      </aside>
+    </div>
+  </div>
+
+  <section id="what">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">What it does</p>
+        <h2 class="section-title">A second pair of eyes for long drives</h2>
+        <p>Mount your phone, start monitoring, and keep your face in view. DriveGuard checks eye state at camera rate. If your eyes stay closed for about two seconds, it alerts you with a clearly visible warning, a looping alarm tone and vibration.</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="num">1</div>
+          <h3>Mount and prepare</h3>
+          <p>Place your phone securely so your face is clearly in view. A short checklist helps before your first drive.</p>
+        </div>
+        <div class="step">
+          <div class="num">2</div>
+          <h3>Drive with monitoring</h3>
+          <p>The front camera tracks your face and eye state. If the face is lost, DriveGuard shows guidance — it never treats a missing face as drowsiness.</p>
+        </div>
+        <div class="step">
+          <div class="num">3</div>
+          <h3>Get escalating alerts</h3>
+          <p>Alerts rise from “Stay Alert” to “Drowsiness detected” to “Please stop and rest”, with sound, vibration and a bold on-screen warning.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Features</p>
+        <h2 class="section-title">Quiet when calm. Loud when it matters.</h2>
+        <p>No account, no ads, no analytics. The app is built for one job and does it offline.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature">
+          <div class="icon" aria-hidden="true">◉</div>
+          <h3>On-device eye tracking</h3>
+          <p>The bundled ML Kit face model reports eye openness for each eye. No cloud, no uploads, works in airplane mode.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true">⚠</div>
+          <h3>Escalating alerts</h3>
+          <p>Three alert levels with cooldown and hysteresis. Level 3 is bold, high-contrast and hard to miss.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true">▣</div>
+          <h3>Picture-in-picture</h3>
+          <p>Press Home or Back while monitoring and the session shrinks into a floating mini window. Tap to return.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true">⏱</div>
+          <h3>Session history</h3>
+          <p>Duration, alert count, interruptions and average analysis time are stored on your phone and easy to delete.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true">⚙</div>
+          <h3>Your settings</h3>
+          <p>Choose sensitivity (1.5 s, 2 s or 3 s of closed eyes), sound and vibration, and a dark-first appearance with a light option.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true">✓</div>
+          <h3>Face-aware guidance</h3>
+          <p>Clear face states: “Face detected”, “Face temporarily lost”, “Face not detected” or “Move phone closer”.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenshots">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Screenshots</p>
+        <h2 class="section-title">See it before you install</h2>
+        <p>Rendered from the real app UI. The driving screen camera area is a neutral gradient in these renders.</p>
+      </div>
+      <div class="shots">
+        <figure class="shot">
+          <img src="screenshots/home-dark.png" alt="DriveGuard home screen in dark mode" width="1080" height="1920" loading="lazy">
+          <figcaption>Home</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="screenshots/onboarding.png" alt="Onboarding safety and privacy page" width="1080" height="1920" loading="lazy">
+          <figcaption>Onboarding</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="screenshots/precheck.png" alt="Pre-drive checklist screen" width="1080" height="1920" loading="lazy">
+          <figcaption>Pre-drive check</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="screenshots/driving.png" alt="Live driving screen with monitoring status and timer" width="1080" height="1920" loading="lazy">
+          <figcaption>Driving</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="screenshots/driving-alert.png" alt="Bold level 3 drowsiness alert on the driving screen" width="1080" height="1920" loading="lazy">
+          <figcaption>Level 3 alert</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="screenshots/summary.png" alt="Post-drive session summary" width="1080" height="1920" loading="lazy">
+          <figcaption>Summary</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="screenshots/history.png" alt="Session history list" width="1080" height="1920" loading="lazy">
+          <figcaption>History</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="screenshots/settings-dark.png" alt="Settings screen in dark mode" width="1080" height="1920" loading="lazy">
+          <figcaption>Settings</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Privacy</p>
+        <h2 class="section-title">Your camera data never leaves your phone</h2>
+        <p>The release APK ships without the INTERNET permission, so it cannot send data anywhere — even by mistake.</p>
+      </div>
+      <div class="panel">
+        <div class="privacy-grid">
+          <div class="privacy-item">
+            <span class="dot" aria-hidden="true"></span>
+            <div>
+              <h3>Frames stay in memory</h3>
+              <p>Camera frames are analysed in real time and are never saved, uploaded or shared.</p>
+            </div>
+          </div>
+          <div class="privacy-item">
+            <span class="dot" aria-hidden="true"></span>
+            <div>
+              <h3>No network permission</h3>
+              <p>The app requests no INTERNET or network-state permission. There is no cloud inference and no in-app update check.</p>
+            </div>
+          </div>
+          <div class="privacy-item">
+            <span class="dot" aria-hidden="true"></span>
+            <div>
+              <h3>No account, no tracking</h3>
+              <p>No sign-up, no ads, no analytics and no third-party tracking SDKs.</p>
+            </div>
+          </div>
+          <div class="privacy-item">
+            <span class="dot" aria-hidden="true"></span>
+            <div>
+              <h3>Local records you control</h3>
+              <p>Session history and settings stay on your device. Delete sessions, clear history or uninstall at any time.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="safety">
+    <div class="wrap">
+      <div class="disclaimer" role="note">
+        <div class="badge">⚠ Safety disclaimer</div>
+        <p><strong>DriveGuard is an assistance tool, not a safety system or medical device.</strong> It can miss events or raise false alerts. It does not replace responsible driving, adequate rest or professional driver-monitoring systems.</p>
+        <p>If you feel tired, pull over and rest. Performance depends on lighting, glasses, camera position and face visibility. No accuracy claim is made for the eye-state signal.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Install</p>
+        <h2 class="section-title">Install the APK in a few steps</h2>
+        <p>DriveGuard is distributed directly as a signed APK from GitHub Releases.</p>
+      </div>
+      <div class="install-grid">
+        <div class="panel install-panel">
+          <h3>Steps</h3>
+          <ol>
+            <li>On your Android phone, tap <strong>Download APK</strong>. The latest <code>DriveGuard.apk</code> downloads from GitHub Releases.</li>
+            <li>If asked, allow your browser to <strong>install unknown apps</strong> (Settings → Apps → Special access → Install unknown apps).</li>
+            <li>Open the downloaded file and tap <strong>Install</strong>. If you prefer to verify first, compare its SHA-256 checksum with the value on this page.</li>
+            <li>Open DriveGuard, finish onboarding, and allow <strong>Camera</strong> and <strong>Notifications</strong> when asked.</li>
+            <li>Mount your phone, tap <strong>Start driving</strong>, and keep your face in view.</li>
+          </ol>
+          <p class="note">The APK is signed with the project release key. To check a download on a computer, run the command on the right and compare the output.</p>
+        </div>
+        <div class="panel install-panel">
+          <h3>Download</h3>
+          <a class="button" href="https://github.com/sidharthh-a/DriveGuard/releases/latest/download/DriveGuard.apk" download>Download APK (version __VERSION__)</a>
+          <div class="checksum-box">
+            <p class="label">SHA-256 checksum</p>
+            <code id="sha256" class="sha-placeholder">__SHA256__</code>
+          </div>
+          <pre><code>sha256sum DriveGuard.apk</code></pre>
+          <p class="note">Compare the printed hash with the checksum above. The same hash is attached to the GitHub Release as <code>DriveGuard.apk.sha256</code>.</p>
+          <p class="note">Requirements: Android 8.0 (API 26) or newer with a front camera. No Google account is needed.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>DriveGuard · On-device drowsiness alerts · No account · No internet permission</span>
+    <span>
+      <a href="https://github.com/sidharthh-a/DriveGuard">Source</a> ·
+      <a href="https://github.com/sidharthh-a/DriveGuard/releases">Releases</a> ·
+      <a href="https://github.com/sidharthh-a/DriveGuard/issues">Issues</a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <path d="M54,25 L77,33.5 V55 C77,68.5 68.5,78 54,83 C39.5,78 31,68.5 31,55 V33.5 Z"
+        fill="none" stroke="#7FB7BE" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M41.5,55 C45.5,48.8 62.5,48.8 66.5,55 C62.5,61.2 45.5,61.2 41.5,55 Z"
+        fill="none" stroke="#7FB7BE" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="54" cy="55" r="4.8" fill="#0F141B"/>
+</svg>

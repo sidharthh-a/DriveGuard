@@ -4,61 +4,65 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
-// A GitHub-inspired palette: neutral canvas, a single hairline border, one
-// blue accent for actions and links, and green/amber/red reserved for state.
-// Nothing is tinted for decoration; the canvas is quiet so the status colour
-// always means something. Values are shared with the Play graphics generator.
+// Dark-first palette: deep slate canvas, one soft-teal accent for actions and
+// links, and soft mint / gold / coral reserved for state (calm, caution,
+// alert). Nothing is tinted for decoration; the canvas is quiet so the status
+// colour always means something. Values are shared with the website and the
+// brand asset generator.
 //
 // These are the only colour definitions in the app: Theme.kt maps them onto
 // Material roles, and screens read the roles, never a token directly.
 
-// ---------------------------------------------------------------- light mode
-val CanvasLight = Color(0xFFFFFFFF)
-val SurfaceLight = Color(0xFFFFFFFF)
-val SurfaceSubtleLight = Color(0xFFF6F8FA)
-val SurfaceRaisedLight = Color(0xFFEFF2F5)
-val BorderLight = Color(0xFFD1D9E0)
-val InkLight = Color(0xFF1F2328)
-val InkMutedLight = Color(0xFF59636E)
-val OutlineLight = Color(0xFF818B98)
-
-val AccentLight = Color(0xFF0969DA)
-val AccentHoverLight = Color(0xFF0550AE)
-val AccentSubtleLight = Color(0xFFDDF4FF)
-
-val SuccessLight = Color(0xFF1A7F37)
-val SuccessSubtleLight = Color(0xFFDAFBE1)
-val AttentionLight = Color(0xFF9A6700)
-val AttentionSubtleLight = Color(0xFFFFF8C5)
-val DangerLight = Color(0xFFD1242F)
-val DangerSubtleLight = Color(0xFFFFEBE9)
-val OnDangerContainerLight = Color(0xFF82071E)
-
 // ----------------------------------------------------------------- dark mode
-val CanvasDark = Color(0xFF0D1117)
-val SurfaceDark = Color(0xFF0D1117)
-val SurfaceSubtleDark = Color(0xFF151B23)
-val SurfaceRaisedDark = Color(0xFF1C232C)
-val BorderDark = Color(0xFF3D444D)
-val InkDark = Color(0xFFF0F6FC)
-val InkMutedDark = Color(0xFF9198A1)
+val CanvasDark = Color(0xFF0F141B)
+val SurfaceDark = Color(0xFF171E27)
+val SurfaceSubtleDark = Color(0xFF1B232D)
+val SurfaceRaisedDark = Color(0xFF1F2833)
+val BorderDark = Color(0xFF2C3744)
+val InkDark = Color(0xFFE6EDF3)
+val InkMutedDark = Color(0xFF9AA8B7)
+val OutlineDark = Color(0xFF6F7E8C)
+
+val AccentDark = Color(0xFF7FB7BE)
+val AccentTextDark = Color(0xFF7FB7BE)
+val AccentSubtleDark = Color(0xFF153038)
+val OnAccentDark = Color(0xFF0B1418)
+
+val SuccessTextDark = Color(0xFF8FCB9B)
+val SuccessSubtleDark = Color(0xFF15261C)
+val AttentionTextDark = Color(0xFFE8C47C)
+val AttentionSubtleDark = Color(0xFF2A2316)
+val DangerTextDark = Color(0xFFE88388)
+val DangerSubtleDark = Color(0xFF2E171A)
+val OnAttentionDark = Color(0xFF2A1F08)
+val OnDangerDark = Color(0xFF2D0D10)
 
 /** Second-level muted ink, only used on the dark camera overlay. */
-val InkFaintDark = Color(0xFFB1BAC4)
-val OutlineDark = Color(0xFF6E7681)
+val InkFaintDark = Color(0xFFB4C0CC)
 
-val AccentDark = Color(0xFF1F6FEB)
-val AccentTextDark = Color(0xFF4493F8)
-val AccentSubtleDark = Color(0xFF121D2E)
+// ---------------------------------------------------------------- light mode
+// Kept as a user option: white canvas, the same soft-teal family darkened for
+// readable text and white button labels, and the same state hues deepened.
+val CanvasLight = Color(0xFFF7F9FB)
+val SurfaceLight = Color(0xFFFFFFFF)
+val SurfaceSubtleLight = Color(0xFFF1F5F7)
+val SurfaceRaisedLight = Color(0xFFE8EEF2)
+val BorderLight = Color(0xFFD3DDE4)
+val InkLight = Color(0xFF10161D)
+val InkMutedLight = Color(0xFF52606D)
+val OutlineLight = Color(0xFF7B8896)
 
-val SuccessTextDark = Color(0xFF3FB950)
-val SuccessSubtleDark = Color(0xFF12261A)
-val AttentionTextDark = Color(0xFFD29922)
-val AttentionSubtleDark = Color(0xFF272115)
-val DangerTextDark = Color(0xFFF85149)
-val DangerSubtleDark = Color(0xFF2D1214)
-val OnAttentionDark = Color(0xFF241A00)
-val OnDangerDark = Color(0xFF2D0B0D)
+val AccentLight = Color(0xFF1F6F78)
+val AccentHoverLight = Color(0xFF17555C)
+val AccentSubtleLight = Color(0xFFDDEEF0)
+
+val SuccessLight = Color(0xFF1E7A3E)
+val SuccessSubtleLight = Color(0xFFDDF3E3)
+val AttentionLight = Color(0xFF8A6100)
+val AttentionSubtleLight = Color(0xFFFBF0D5)
+val DangerLight = Color(0xFFB8323A)
+val DangerSubtleLight = Color(0xFFFBE4E5)
+val OnDangerContainerLight = Color(0xFF7A1A20)
 
 // ------------------------------------------------------- semantic state ink
 // Material 3 has no "success" role; these read the active scheme instead of
@@ -66,13 +70,13 @@ val OnDangerDark = Color(0xFF2D0B0D)
 
 private fun ColorScheme.isDark(): Boolean = surface.luminance() < 0.5f
 
-/** "Everything is fine / monitoring" green. */
+/** "Everything is fine / monitoring" mint. */
 val ColorScheme.success: Color
     get() = if (isDark()) SuccessTextDark else SuccessLight
 
 val ColorScheme.successContainer: Color
     get() = if (isDark()) SuccessSubtleDark else SuccessSubtleLight
 
-/** "Caution / eyes closing" amber, and its container. */
+/** "Caution / eyes closing" gold, and its container. */
 val ColorScheme.attentionContainer: Color
     get() = if (isDark()) AttentionSubtleDark else AttentionSubtleLight

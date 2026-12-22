@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.driveguard.app.alerts.AlertLevel
 import com.driveguard.app.data.AppSettings
 import com.driveguard.app.data.AppearanceMode
 import com.driveguard.app.data.SessionSummary
@@ -45,7 +46,10 @@ import java.io.FileOutputStream
 /**
  * Renders the real Compose screens off-device and writes PNGs to
  * `app/build/screenshots`. This is both a rendering smoke test (every screen
- * must compose and lay out) and the source of the Play Store screenshots.
+ * must compose and lay out) and the source of the website screenshots.
+ *
+ * Dark is the app default, so captures default to dark; light variants are
+ * captured explicitly.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -59,7 +63,7 @@ class ScreenshotCaptureTest {
 
     private fun capture(
         name: String,
-        mode: AppearanceMode = AppearanceMode.LIGHT,
+        mode: AppearanceMode = AppearanceMode.DARK,
         // The driving overlay normally sits on the camera preview, which a
         // headless render cannot show. A neutral gradient stands in for it so
         // the overlay is legible; no simulated face or scene is drawn.
@@ -74,7 +78,7 @@ class ScreenshotCaptureTest {
                         .background(
                             if (cameraBackdrop) {
                                 Brush.verticalGradient(
-                                    listOf(Color(0xFF26313D), Color(0xFF101720)),
+                                    listOf(Color(0xFF232E3A), Color(0xFF0F141B)),
                                 )
                             } else {
                                 SolidColor(MaterialTheme.colorScheme.background)
@@ -101,7 +105,7 @@ class ScreenshotCaptureTest {
     }
 
     @Test
-    fun home() = capture("02-home") {
+    fun home() = capture("02-home", AppearanceMode.LIGHT) {
         HomeScreen(
             latestSession = SESSION,
             onStartDriving = {},
@@ -112,7 +116,7 @@ class ScreenshotCaptureTest {
     }
 
     @Test
-    fun homeDark() = capture("03-home-dark", AppearanceMode.DARK) {
+    fun homeDark() = capture("03-home-dark") {
         HomeScreen(
             latestSession = SESSION,
             onStartDriving = {},
@@ -128,7 +132,7 @@ class ScreenshotCaptureTest {
     }
 
     @Test
-    fun driving() = capture("05-driving", AppearanceMode.DARK, cameraBackdrop = true) {
+    fun driving() = capture("05-driving", cameraBackdrop = true) {
         DrivingScreen(
             monitoringState = MonitoringUiState(
                 state = DrowsinessDetector.State.AWAKE,
@@ -142,7 +146,7 @@ class ScreenshotCaptureTest {
     }
 
     @Test
-    fun drivingAlert() = capture("06-driving-alert", AppearanceMode.DARK, cameraBackdrop = true) {
+    fun drivingAlert() = capture("06-driving-alert", cameraBackdrop = true) {
         DrivingScreen(
             monitoringState = MonitoringUiState(
                 state = DrowsinessDetector.State.DROWSY_ALERT,
@@ -150,6 +154,7 @@ class ScreenshotCaptureTest {
                 eyeStateLabel = "Eyes closed",
                 elapsedMs = 32 * 60_000L + 10_000L,
                 lastAnalysisMs = 21,
+                alertLevel = AlertLevel.LEVEL_3,
             ),
             onStop = {},
         )
@@ -171,13 +176,13 @@ class ScreenshotCaptureTest {
     }
 
     @Test
-    fun settings() = capture("09-settings") { SettingsContent() }
+    fun settings() = capture("09-settings", AppearanceMode.LIGHT) { SettingsContent() }
 
     @Test
-    fun settingsDark() = capture("10-settings-dark", AppearanceMode.DARK) { SettingsContent() }
+    fun settingsDark() = capture("10-settings-dark") { SettingsContent() }
 
     /** Taller viewport so the whole Settings screen (incl. appearance and data)
-     *  is visible for layout review; not used as a store screenshot. */
+     *  is visible for layout review; not used as a website screenshot. */
     @Test
     @Config(sdk = [35], qualifiers = "w360dp-h880dp-xxhdpi")
     fun settingsFull() = capture("09-settings-full") { SettingsContent() }

@@ -176,6 +176,7 @@ class MonitoringViewModel(app: Application) : AndroidViewModel(app) {
         val player = alertPlayer ?: return
         player.play(event, soundEnabled, vibrationEnabled)
         alarmSounding = true
+        _uiState.value = _uiState.value.copy(alertLevel = event.level)
     }
 
     private fun handleFrameResult(result: FrameResult) {
