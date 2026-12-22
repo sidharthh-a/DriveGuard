@@ -19,6 +19,44 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history is needed to compare versionCode with the previous
+          # release tag below.
+          fetch-depth: 0
+
+      - name: Verify tag matches app version
+        run: |
+          set -euo pipefail
+          versionName="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)"/\1/p' app/build.gradle.kts | head -n 1)"
+          versionCode="$(sed -n 's/^[[:space:]]*versionCode = \([0-9][0-9]*\)/\1/p' app/build.gradle.kts | head -n 1)"
+          tag="${GITHUB_REF_NAME}"
+          [[ -n "$versionName" ]] || { echo "::error::versionName not found in app/build.gradle.kts."; exit 1; }
+          [[ -n "$versionCode" ]] || { echo "::error::versionCode not found in app/build.gradle.kts."; exit 1; }
+          if [[ "$tag" != "v$versionName" ]]; then
+            echo "::error::Pushed tag '$tag' does not match versionName '$versionName' (expected 'v$versionName')."
+            exit 1
+          fi
+          prev_tag=""
+          # Peel an annotated tag to its commit, then look at its parent.
+          tag_commit="$(git rev-parse "${tag}^{commit}" 2>/dev/null || true)"
+          if [[ -n "$tag_commit" ]] && git rev-parse --verify --quiet "${tag_commit}^" >/dev/null 2>&1; then
+            prev_tag="$(git describe --tags --abbrev=0 "${tag_commit}^" 2>/dev/null || true)"
+          fi
+          if [[ -z "$prev_tag" ]]; then
+            echo "No previous release tag found; skipping the versionCode increase check."
+            echo "Tag '$tag' matches versionName '$versionName' (versionCode $versionCode)."
+            exit 0
+          fi
+          prev_versionCode="$(git show "$prev_tag:app/build.gradle.kts" 2>/dev/null | sed -n 's/^[[:space:]]*versionCode = \([0-9][0-9]*\)/\1/p' | head -n 1)"
+          if [[ -z "$prev_versionCode" ]]; then
+            echo "::error::Could not read versionCode from $prev_tag:app/build.gradle.kts."
+            exit 1
+          fi
+          if (( versionCode <= prev_versionCode )); then
+            echo "::error::versionCode must increase: current $versionCode is not greater than previous release $prev_tag versionCode $prev_versionCode."
+            exit 1
+          fi
+          echo "Tag '$tag' matches versionName '$versionName' (versionCode $versionCode, increased from $prev_versionCode in $prev_tag)."
 
       - name: Set up JDK 17
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
